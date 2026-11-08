@@ -68,6 +68,12 @@
    `dsh-host-webserver` 的 `register` 等；0.2.1 只有内部实现变化）。
 - 新增 `scripts/check-dsh-version.mjs`（退出码 0/2/3/1）与 `docs/dsh-compat.json`（11 个契约文件指纹）。
 - peer 范围：`^0.2.0-rc.2 || ^0.2.1-rc.2`。
+- **0.2.1-rc.5 核对（2026-11-08）**：11 个契约文件与 rc.3 **逐字节相同**，且真机已升到该版本并跑通
+  `selftest`（150 条会话、`unreadable 0`、`projectionUnbound 1`）→ 插件在该版本上工作正常。
+- **0.2.2-rc.1 评估（2026-11-08，未上真机）**：6 个文件有变化，但**全部是增量/内部改动**
+  （快照新增 `location`、webserver 新增 resource 路由、列表改用 `summaryKeys()` 并给 `cachedSnapshot` 传可选 `keys`、
+  Session 发布生命周期、两个前端包的无关改动），5 个核心契约文件逐字节相同，`SESSION_FORMAT_VERSION` 仍为 4
+  → **不需要改插件代码**。详见 `docs/dsh-compat.md`。
 - **0.2.1-rc.3 核对（2026-10-25）**：11 个契约文件与 rc.2 逐字节相同 → 无需改代码；
   `0.2.1-rc.3` 已被 `^0.2.1-rc.2` 这个 peer 段覆盖（semver 实测 `satisfies('0.2.1-rc.3','^0.2.1-rc.2') = true`）。
 - **工具修正**：指纹表曾把 `dsh-client-ui-slots` 记为 `lib/client.js`（0.2.x 里只有 `lib/index.js`），

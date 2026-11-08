@@ -8,6 +8,8 @@
 | DSH 桌面 | 宿主包版本 | 本插件 | 结论 | 依据 |
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
+| 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
+| 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ⚠️ **有变化但无需改码**（未上真机） | 6 个文件变化，全部为增量/内部；见下方 0.2.1-rc.5 → 0.2.2-rc.1 一节 |
 | 0.2.1-rc.3 | `@deepseek-ai/dsh-*@0.2.1-rc.3` | 0.3.0 | ✅ 契约无变化 | 11 个契约文件与 rc.2 **逐字节相同**（本机仍是 rc.2，未装 rc.3，故为指纹结论） |
 | 0.2.1-rc.2 | `@deepseek-ai/dsh-*@0.2.1-rc.2` | 0.3.0 | ✅ **真机实测通过** | 11 个契约文件 sha256 比对无变化；且已在升级后的 0.2.1-rc.2 上跑通 `selftest`（83 条归一化 0 失败）与 `describe`（0 条 `undefined`） |
 | 0.1.5-rc.2（CLI） | `@deepseek-ai/dsh-*@0.1.5-rc.2` | 未验证 | ⚠️ 仅供参照 | 投影缓存的 `cachedSnapshot(meta, inheritedEventCount, keys)` 多一个参数，本插件按 0.2.x 的 `cachedSnapshot(meta)` 调用（多传参数无害，但未实测） |
@@ -51,6 +53,21 @@
 > 而该包在 0.2.x 里只有 `lib/index.js`（`lib/client.js` 从未存在）→ 每周检查会误报
 > `review-required`。已改为 `lib/index.js` 并补齐三个版本的值（三版哈希一致：`57e1314e31a2015f`）。
 
+### 0.2.1-rc.5 → 0.2.2-rc.1（2026-11-08 核对，未上真机）
+
+`SESSION_FORMAT_VERSION` 仍为 **4**。11 个契约文件中 **5 个逐字节相同**：
+`dsh-workspace`、`dsh-session-persistence`、`dsh-session-projection-cache`、`dsh-session-query`、`dsh-client-ui-slots`
+—— 也就是本插件**逻辑**依赖的全部文件。其余 6 个的变化逐条读过：
+
+| 文件 | 变化 | 对本插件 |
+| --- | --- | --- |
+| `dsh-session-persistence-jsonl`（+12/−4） | `list()`/`stat()` 的快照新增 `location: { kind, path }`；Node 22 从私有解码器矩阵中移除 | **加法**，我们只读 `header`，忽略多余字段；`locate()`/`logPath`/代际文件名**完全没变** |
+| `dsh-host-webserver`（+157/−32） | 新增「resource」路由形态（Fetch `Request` → `Response`）；`register(route)` 与 `kind: 'exact'` + `handler` **逐字节相同** | 无 |
+| `dsh-api-session-controller` | 列表投影改走 `sessionProjections.summaryKeys()`，冷行改为 `cachedSnapshot(header, keys)` | 无：`keys` 是**可选**第二参数，我们仍按 `cachedSnapshot(header)` 读；`updatedAt`/`summarizeCold` 未变 |
+| `dsh-session`（+49/−31） | store-owned Session 的发布/进入生命周期 | 无：头字段与格式版本不变，我们改写头行时整份字段原样保留 |
+| `dsh-client-store` / `dsh-client-locale` | 文件有变化 | 无：`createSnapshotStore`、`locale.register/bind` 两个符号未变 |
+
+**结论：0.2.2-rc.1 不需要改插件代码。** 未把它标进 `verifiedVersions`，因为真机尚未跑过 0.2.2-rc.1（按本项目「指纹相同才算 verified」的标准）。
 ## 指纹机制
 
 `docs/dsh-compat.json` 存的是每个版本下 11 个契约文件的 `sha256` 前 16 位，以及已验证版本列表。
