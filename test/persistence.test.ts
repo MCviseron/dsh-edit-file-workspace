@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findHeader, headerOf, listHeaders, locateLogPath } from '../src/persistence.ts'
+import { findHeader, headerOf, listHeaders, locateLogPath, snapshotLocation } from '../src/persistence.ts'
 import { rebindProjectionCache, repairProjectionCaches } from '../src/projection.ts'
 
 const header = { id: 'session-a', cwd: 'C:\\w', version: 4, createdAt: 1 }
@@ -38,6 +38,18 @@ test('findHeader prefers stat and falls back to the listing', async () => {
   }
   assert.deepEqual(await findHeader(throwingStat, 'session-a'), header)
   assert.equal(await findHeader({ list: async () => [] }, 'session-a'), undefined)
+})
+
+test('reads an artifact location from a snapshot when the backend publishes one', () => {
+  assert.equal(snapshotLocation({ header, location: { kind: 'jsonl', path: 'C:\\a\\b.zstd' } }), 'C:\\a\\b.zstd')
+  assert.equal(snapshotLocation({ header }), undefined)
+  assert.equal(snapshotLocation({ location: { path: '' } }), undefined)
+  assert.equal(snapshotLocation(undefined), undefined)
+})
+
+test('locateLogPath prefers a snapshot location over the backend locate hook', () => {
+  assert.equal(locateLogPath({}, header, 'C:\\from-snapshot\\x.zstd'), 'C:\\from-snapshot\\x.zstd')
+  assert.throws(() => locateLogPath({}, header), /不支持/)
 })
 
 test('locateLogPath refuses a backend without locate', () => {

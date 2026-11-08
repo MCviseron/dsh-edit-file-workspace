@@ -1,53 +1,25 @@
-# 待补发版本
+# 发布状态（归档说明）
 
-## v0.3.0 — 已就绪，尚未发布到 npm
+**npm 发布不在本项目的工作范围内，也不再作为待办追踪。**
+本文件只保留历史结论与技术细节，供以后真要用时查阅；任何自动化任务都不会读它、也不会为此询问。
+
+## 当前状态
 
 | 项 | 状态 |
 | --- | --- |
-| 代码 / 构建 / 测试 | ✅ `pnpm check` 通过（typecheck + 2 组单测 + build） |
-| git 提交 | ✅ `main`（提交信息见仓库历史） |
-| 兼容性检查 | ✅ `node scripts/check-dsh-version.mjs` → `compatible`（0） |
-| npm 包名 | ✅ `dsh-edit-file-workspace` 未被占用（registry 404） |
-| 打 tag / 推送 tag | ❌ **刻意未做** |
-| npm 发布 | ❌ 未发布 |
+| 代码 / 构建 / 单测 | ✅ `pnpm check` 全绿 |
+| git | ✅ `main` 已推送 GitHub |
+| npm 包名 `dsh-edit-file-workspace` | 未被占用（registry 404） |
+| npm 发布 | ❌ 按用户要求：**不发布**，也不打 tag |
 
-### 原因
+历史原因（仅记录）：2026-10 期间 npm 账号 `mcviseron` 因用恢复码登录被临时停用 72 小时，
+之后本地 npm 凭据失效（`npm whoami` 返回 401）。此后用户明确要求不再发布、不再询问。
 
-npm 账号 `mcviseron` 处于 **72 小时冻结期**（用恢复码登录触发安全停用），
-发布请求会被拒绝。冻结期内**故意不打 tag、不推送 tag**：
-tag 会触发 `.github/workflows/publish.yml`，每次都失败，还会污染 release 历史。
+## 万一以后要发布（仅供参考，不是待办）
 
-### 解冻后怎么做（二选一）
-
-**A. 走 CI（推荐，配好 trusted publisher 之后）**
-
-```powershell
-cd D:\Program\DSH-Plugin-Class\dsh-edit-file-workspace
-git pull
-git tag -a v0.3.0 -m "dsh-edit-file-workspace 0.3.0"
-git push origin main v0.3.0
-```
-
-前提：npmjs.com → 该包 → Settings → Trusted Publisher 已按 `docs/release.md` 填好
-（仓库 `MCviseron/dsh-edit-file-workspace`、workflow `publish.yml`、允许发布 + 允许 dist-tag）。
-
-**B. 手工发布（首次发布只能这样，因为包还不存在，无法先配 trusted publisher）**
-
-首次发布必须先手工把包创建出来：
-
-```powershell
-npm login --registry=https://registry.npmjs.org
-npm publish --access public --registry=https://registry.npmjs.org --otp=<6 位动态码>
-```
-
-- 不带 `--otp` 会被「staged publishing」挡住：只会生成 `0.0.0-stage` 占位版，真实 tarball 404；
-- 若已进入暂存，用 `npx --yes npm@12 stage list` / `stage approve <stage-id>` 批准；
-- 发布成功后立刻触发国内镜像同步：
-  `curl.exe -X PUT "https://registry.npmmirror.com/-/package/dsh-edit-file-workspace/syncs"`；
-- 然后再去配 trusted publisher，之后按 A 走。
-
-### 发布后要做的收尾
-
-1. `npm view dsh-edit-file-workspace version dist.tarball --registry=https://registry.npmjs.org` 应为 `0.3.0`；
-2. `curl.exe -sI https://registry.npmjs.org/dsh-edit-file-workspace/-/dsh-edit-file-workspace-0.3.0.tgz` 应为 200；
-3. 删掉本文件的这段记录（或把状态改成「已发布 + 时间」）。
+1. `npm login --registry=https://registry.npmjs.org`；
+2. 首次发布必须手工：`npm publish --access public --registry=https://registry.npmjs.org --otp=<动态码>`
+   （不带 `--otp` 会被 npm 的 staged publishing 挡成 `0.0.0-stage` 占位版）；
+3. 之后可配 trusted publisher（`MCviseron` / `dsh-edit-file-workspace` / `publish.yml`，勾选允许发布与 dist-tag）走 `.github/workflows/publish.yml`；
+4. 国内镜像同步：`curl.exe -X PUT "https://registry.npmmirror.com/-/package/dsh-edit-file-workspace/syncs"`；
+5. 校验：`npm view dsh-edit-file-workspace version dist.tarball --registry=https://registry.npmjs.org`。

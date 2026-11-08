@@ -41,6 +41,15 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 适配（面向 DSH 后续版本，加法式）
+
+- **优先使用快照自带的日志位置**：0.2.2-rc.1 起 `list()`/`stat()` 的快照带 `location: { kind, path }`。
+  `moveSessionArtifacts` 现在接受该路径（优先级最高），**没有就回退 `locate(header)`**——
+  这样同一个 bundle 在 0.2.0~0.2.1（无 `location`）和 0.2.2+（有）上都能搬会话，
+  也为「某天 `locate` 被移除」提前留好退路。新增单测覆盖「后端没有 `locate`、只给 location」的场景。
+- `selftest` 增加 `artifacts: { locationFromSnapshot, locate }`，直接暴露当前宿主提供哪种定位机制，
+  以后升级只需看这一行就知道走的哪条路径。
+
 ### 新增
 
 - **批量修复「旧版本留下的伤」**：`POST /api/dsh-edit-file-workspace/repair` + 设置卡工具栏按钮。

@@ -126,7 +126,10 @@ function generationLogs(dir: string): string[] {
  *
  * The directory rename keeps every sibling artifact (the log generations and
  * the backend's lock file) together; only the header line inside each log is
- * rewritten. Every generation is validated *before* the rename — a session that
+ * rewritten.
+ *
+ * `oldLocation` is the snapshot's own `location` when the backend publishes one;
+ * it takes precedence over asking the backend to locate the artifact. Every generation is validated *before* the rename — a session that
  * was never re-opened may still sit at an older generation, and leaving any of
  * them on the old `cwd` would let a later migration move the session back.
  */
@@ -134,10 +137,11 @@ export function moveSessionArtifacts(
   persistence: SessionPersistenceLike,
   oldHeader: StoredSessionHeader,
   newHeader: StoredSessionHeader,
+  oldLocation?: string,
 ): MoveArtifactsResult {
   if (oldHeader.cwd === undefined) throw new Error('该会话没有 cwd，无法移动')
   if (newHeader.cwd === undefined) throw new Error('目标路径为空')
-  const oldFile = locateLogPath(persistence, oldHeader)
+  const oldFile = locateLogPath(persistence, oldHeader, oldLocation)
   const newFile = locateLogPath(persistence, newHeader)
   const oldDir = dirname(oldFile)
   const newDir = dirname(newFile)

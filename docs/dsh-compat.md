@@ -9,7 +9,7 @@
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
 | 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
-| 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ⚠️ **有变化但无需改码**（未上真机） | 6 个文件变化，全部为增量/内部；见下方 0.2.1-rc.5 → 0.2.2-rc.1 一节 |
+| 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ✅ **已适配**（未上真机） | 6 个文件变化，全部增量/内部；已改为优先读快照 `location`（回退 `locate`），见下方一节 |
 | 0.2.1-rc.3 | `@deepseek-ai/dsh-*@0.2.1-rc.3` | 0.3.0 | ✅ 契约无变化 | 11 个契约文件与 rc.2 **逐字节相同**（本机仍是 rc.2，未装 rc.3，故为指纹结论） |
 | 0.2.1-rc.2 | `@deepseek-ai/dsh-*@0.2.1-rc.2` | 0.3.0 | ✅ **真机实测通过** | 11 个契约文件 sha256 比对无变化；且已在升级后的 0.2.1-rc.2 上跑通 `selftest`（83 条归一化 0 失败）与 `describe`（0 条 `undefined`） |
 | 0.1.5-rc.2（CLI） | `@deepseek-ai/dsh-*@0.1.5-rc.2` | 未验证 | ⚠️ 仅供参照 | 投影缓存的 `cachedSnapshot(meta, inheritedEventCount, keys)` 多一个参数，本插件按 0.2.x 的 `cachedSnapshot(meta)` 调用（多传参数无害，但未实测） |
@@ -87,21 +87,29 @@ node scripts/check-dsh-version.mjs --json  # 机器读
    - 有文件变化 → **review-required（3）**：先读 diff，再决定改不改代码；
 5. 更新源 / npm / 安装路径读不到 → **check-failed（1）**。
 
-## 升级流程（人工）
+## 升级流程（主动适配）
+
+原则：**新版本一出现就适配，不留「等它坏了再修」的窗口**；适配一律**加法式**——
+优先用新字段/新 API，但**旧路径必须保留作回退**，这样同一个 bundle 能跨多个版本跑。
 
 ```powershell
-# 1) 先看兼容性
 node scripts/check-dsh-version.mjs
 
-# 2) 按结论处理
-#    exit 0 → 什么都不用做
-#    exit 2 → 放宽 peer 范围 → node scripts/fingerprint-dsh-compat.mjs <new-version>
-#             → 改 package.json 的 peer 范围 → pnpm check → 发补丁版
-#    exit 3 → 逐个读变化文件的 diff（尤其是 projection-cache 的身份字段、
-#             persistence 的 list/stat 形状、webserver 的 WebRoute 形状），再动代码
-
-# 3) 真机验收（见下）
+# exit 0 → 无需改动
+# exit 2 → 追加 peer 范围 + fingerprint-dsh-compat.mjs <ver> + 文档矩阵 + pnpm check + 提交
+# exit 3 → 逐个符号 diff（不是整文件 diff）：
+#          增量/内部 → 立刻做防御性适配（新 API 优先，旧 API 回退）+ 测试 + 提交
+#          破坏性     → 实现最小改法，pnpm check 全绿后提交；确实无法兼容才问用户
+# 改过 lib/ → set_session_end_action({action:'restart'}) 让适配生效
 ```
+
+已落地的「加法式适配」（示例，也是后续适配的模板）：
+
+| 新能力 | 我们的用法 |
+| --- | --- |
+| 0.2.2-rc.1 起快照带 `location: { kind, path }` | `src/persistence.ts` 优先用快照的 `location` 定位日志；**没有就回退 `locate()`**，因此在 0.2.0~0.2.1 上照旧工作 |
+| 列表投影改为 `cachedSnapshot(header, keys)` | 我们只读 `title`，仍按单参数调用（`keys` 是可选），新旧都成立 |
+| `WebRoute` 新增 resource 形态 | 不动：`kind: 'exact'` + `handler` 逐字节未变 |
 
 ## 真机验收记录
 
@@ -136,16 +144,13 @@ node scripts/check-dsh-version.mjs
 
 ## 定时检测约定
 
-会话内定时任务（官方 `schedule`，每周日 09:00 Asia/Shanghai）执行：
+会话内官方自动化任务「DSH 更新与主动适配周检」（每周日 09:00 Asia/Shanghai）：
 
-```powershell
-git pull
-node scripts/check-dsh-version.mjs
-```
-
-- `0` → 只报告；
-- `2` → 自动放宽 peer、记录指纹、`pnpm check`、打补丁 tag（CI 自动发 npm），并报告；
-- `3` → **不改代码**，把变化文件与 diff 摘要汇报给用户后等待决定；
+- `0` → 报告；
+- `2` → 追加 peer 范围、记录指纹、更新本文与 CHANGELOG、`pnpm check`、提交推送；
+- `3` → **主动适配**：符号级 diff → 增量就加「新优先 + 旧回退」的防御代码并补测试；破坏性就实现最小改法；
+  改过 `lib/` 则安排重启让适配生效；只有确实无法兼容才停下来问用户；
 - `1` → 报原因，不动代码。
 
 > 定时任务的固有限制：只在 DSH 运行且本会话可用时投递；停机期间错过的那次不会补发。
+> **npm 发布不属于该任务范围**：不发布、不打 tag、不询问发版。

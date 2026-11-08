@@ -146,6 +146,30 @@ test('an unreadable generation aborts the move before the directory is renamed',
   assert.equal(existsSync(dirname(persistence.locate(newHeader).path)), false)
 })
 
+test('moves by the snapshot location even when the backend has no locate hook', () => {
+  const root = scratch('hint-only')
+  const oldHeader = { id: 'session-j', cwd: 'C:\\from' }
+  const newHeader = { id: 'session-j', cwd: 'C:\\to' }
+  const oldDir = join(root, 'from', 'session-session-j')
+  mkdirSync(oldDir, { recursive: true })
+  const logFile = join(oldDir, 'session.v4.jsonl.zstd')
+  writeFileSync(logFile, zstdCompressSync(Buffer.from(headerLine('session-j', 'C:\\from'))))
+
+  // A backend that publishes `location` on its snapshots but no `locate`.
+  const located = {
+    async list() { return [] },
+    locate(header: { id: string; cwd?: string }) {
+      return { path: join(root, 'to', 'session-session-j', 'session.v4.jsonl.zstd') }
+    },
+  }
+  const hint = logFile
+  const moved = moveSessionArtifacts(located, oldHeader, newHeader, hint)
+
+  assert.equal(moved.rewritten, 1)
+  assert.equal(existsSync(logFile), false)
+  assert.equal(JSON.parse(readAllFrames(readFileSync(join(moved.to, 'session.v4.jsonl.zstd')))[0].split('\n')[0]).cwd, 'C:\\to')
+})
+
 test('rewrites every format generation in the session directory', () => {
   const root = scratch('generations')
   const persistence = fakePersistence(root)

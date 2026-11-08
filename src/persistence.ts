@@ -71,7 +71,27 @@ export async function findHeader(persistence: SessionPersistenceLike, sessionId:
  * The physical artifact path for one header. Only the JSONL backend exposes
  * `locate`; a backend without it cannot have its log moved in place.
  */
-export function locateLogPath(persistence: SessionPersistenceLike, header: StoredSessionHeader): string {
+/**
+ * The artifact path a persistence snapshot already carries, when the backend exposes
+ * one (0.2.2-rc.1 and later put `location` on every `list`/`stat` snapshot).
+ */
+export function snapshotLocation(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const location = (value as { location?: unknown }).location
+  if (typeof location !== 'object' || location === null) return undefined
+  const path = (location as { path?: unknown }).path
+  return typeof path === 'string' && path !== '' ? path : undefined
+}
+
+/**
+ * The physical artifact path for one header.
+ *
+ * A `hint` (the snapshot's own `location`) wins because it is the backend telling us
+ * where the file is; otherwise the JSONL backend's `locate` is asked. Preferring the
+ * snapshot keeps the move working on builds that stop publishing `locate`.
+ */
+export function locateLogPath(persistence: SessionPersistenceLike, header: StoredSessionHeader, hint?: string): string {
+  if (hint !== undefined && hint !== '') return hint
   if (typeof persistence.locate !== 'function') {
     throw new Error('当前会话存储后端不支持定位日志文件，无法移动该会话')
   }
@@ -79,4 +99,29 @@ export function locateLogPath(persistence: SessionPersistenceLike, header: Store
   const path = typeof location?.path === 'string' ? location.path : ''
   if (path === '') throw new Error('当前会话存储后端未能给出日志路径，无法移动该会话')
   return path
+}
+
+/** One stored session: its header plus whatever artifact location the backend volunteered. */
+export interface StoredSessionSnapshot {
+  header: StoredSessionHeader
+  location?: string
+}
+
+/** `stat` first (one session, no full listing), then a listing scan. */
+export async function findSnapshot(persistence: SessionPersistenceLike, sessionId: string): Promise<StoredSessionSnapshot | undefined> {
+  if (typeof persistence.stat === 'function') {
+    let statted: unknown
+    try {
+      statted = await persistence.stat(sessionId)
+    } catch {
+      statted = undefined
+    }
+    const header = headerOf(statted)
+    if (header !== undefined) return { header, location: snapshotLocation(statted) }
+  }
+  for (const snapshot of await persistence.list()) {
+    const header = headerOf(snapshot)
+    if (header !== undefined && header.id === sessionId) return { header, location: snapshotLocation(snapshot) }
+  }
+  return undefined
 }

@@ -6,8 +6,9 @@ import { basename } from 'node:path'
 import { isLoopbackRequest } from './loopback.ts'
 import { moveSessionArtifacts } from './move.ts'
 import {
-  findHeader,
+  findSnapshot,
   listHeaders,
+  snapshotLocation,
   type SessionPersistenceLike,
   type StoredSessionHeader,
 } from './persistence.ts'
@@ -178,8 +179,9 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
   const registry = anyCtx.workspaceRegistry
   const persistence = anyCtx.sessionPersistence as SessionPersistenceLike
 
-  const oldHeader = await findHeader(persistence, sessionId)
-  if (oldHeader === undefined) throw new Error('未找到该会话')
+  const stored = await findSnapshot(persistence, sessionId)
+  if (stored === undefined) throw new Error('未找到该会话')
+  const oldHeader = stored.header
   if (oldHeader.cwd === undefined) throw new Error('该会话没有 cwd，无法移动')
 
   const oldWorkspace = registry.list().find((workspace: any) => [...workspace.sessionIds].map(String).includes(sessionId))
@@ -205,7 +207,7 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
   let projection: ProjectionRebind | undefined
   if (!samePath(targetPath, await canonicalPath(oldHeader.cwd))) {
     const newHeader: StoredSessionHeader = { ...oldHeader, cwd: targetPath }
-    moveSessionArtifacts(persistence, oldHeader, newHeader)
+    moveSessionArtifacts(persistence, oldHeader, newHeader, stored.location)
     await reindexHeader(registry, newHeader)
     projection = await rebindProjectionCache(anyCtx as { get(name: string): unknown }, newHeader, oldHeader)
   }
@@ -253,12 +255,22 @@ async function selfTest(ctx: Context): Promise<Record<string, unknown>> {
     }
   }
 
+  // Which artifact-location mechanism this build offers: the snapshot's own
+  // `location` (0.2.2+) and/or the backend's `locate`. The move prefers the
+  // former and falls back to the latter, so this is the health signal for it.
+  const probe = headers.length === 0 ? undefined : await findSnapshot(persistence, headers[0].id)
+  const artifacts = {
+    locationFromSnapshot: probe?.location !== undefined || raw.some(snapshot => snapshotLocation(snapshot) !== undefined),
+    locate: typeof persistence.locate === 'function',
+  }
+
   return {
     persistence: {
       listed: raw.length,
       normalized: headers.length,
       unreadable: raw.length - headers.length,
     },
+    artifacts,
     sessions: {
       live: sessions.length,
       cold: headers.filter(header => !liveIds.has(header.id)).length,
