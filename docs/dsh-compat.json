@@ -1,5 +1,5 @@
 {
-  "_note": "Fingerprints (sha256, first 16 hex) of the host contract files this plugin depends on, per verified DSH release. Regenerate with node scripts/fingerprint-dsh-compat.mjs <version>. dsh-client-ui-slots ships a single lib/index.js in 0.2.x (there is no lib/client.js).",
+  "_note": "Fingerprints (sha256, first 16 hex) of the host contract files this plugin depends on. verifiedVersions: every tracked file is byte-identical to a verified release (fingerprint basis). reviewedVersions: files changed, but a symbol-level review of exactly the APIs this plugin calls concluded that nothing needs adapting; `reviews` records the evidence for each (symbol-review basis). Regenerate fingerprints with node scripts/fingerprint-dsh-compat.mjs <version>. dsh-client-ui-slots ships a single lib/index.js in 0.2.x (there is no lib/client.js).",
   "desktop": {
     "0.2.0-rc.2": "DSH desktop 0.2.0-rc.2 (Electron 44, node 24.21.0, pnpm 11.7.0)",
     "0.2.1-rc.2": "DSH desktop 0.2.1-rc.2 (nightly, releaseDate 2026-10-17T09:22:23Z)",
@@ -66,5 +66,13 @@
       "dsh-client-ui-slots/lib/index.js": "57e1314e31a2015f",
       "dsh-client-locale/lib/client.js": "bad8fe9bfb07af2a"
     }
+  },
+  "reviewedVersions": [
+    "0.2.2-rc.1",
+    "0.2.2-rc.3"
+  ],
+  "reviews": {
+    "0.2.2-rc.1": "符号级核对（2026-11-08）：workspace/persistence/projection-cache/session-query/ui-slots 逐字节相同；jsonl 快照新增 location（已改为优先使用）、webserver 新增 resource 路由、list.js 传可选 keys、session 发布生命周期 —— 均不影响本插件。",
+    "0.2.2-rc.3": "符号级核对（2026-11-15）：indexHeader/attachSession/detachSession/resolveByPath、locate/list/logPath、readSession、updatedAt、register、createSnapshotStore 全部 SAME；SESSION_FORMAT_VERSION 仍为 4；client-locale 的 lib/client.js 改为模块加载器格式（本插件只 import type，且 bundle 无 @deepseek-ai 运行期 require）。"
   }
 }

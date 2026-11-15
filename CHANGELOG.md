@@ -77,6 +77,16 @@
    `dsh-host-webserver` 的 `register` 等；0.2.1 只有内部实现变化）。
 - 新增 `scripts/check-dsh-version.mjs`（退出码 0/2/3/1）与 `docs/dsh-compat.json`（11 个契约文件指纹）。
 - peer 范围：`^0.2.0-rc.2 || ^0.2.1-rc.2`。
+- **0.2.2-rc.3 核对（2026-11-15，符号级，无需改码）**：本插件调用的符号全部 SAME ——
+  `indexHeader`/`attachSession`/`detachSession`/`resolveByPath`、`locate`/`list`/`logPath`、`readSession`、
+  `updatedAt`、`register`、`createSnapshotStore`；`SESSION_FORMAT_VERSION` 仍为 4。
+  另：`dsh-client-locale` 的 `lib/client.js` 改为模块加载器格式 —— 本插件只 `import type`，且客户端 bundle 无任何
+  `@deepseek-ai` 运行期 `require`，故不受影响。
+- **真机（0.2.2-rc.1）**：`selftest` 显示 `artifacts.locationFromSnapshot = true` —— 上一轮「优先用快照 `location`、
+  回退 `locate()`」的适配**已在新宿主上生效并在用**；同时 `projectionUnbound` 归零（164 条会话）。
+- **工具修复**：`check-dsh-version.mjs` 在没有 `DSH_HOME` 的 shell 里会把本机版本读成 `unknown`（它只看了
+  `DSH_HOME` 和应用目录旁的位置）。现增加 `~/.dsh` 兜底并在输出里打印实际使用的 home；
+  同时新增 `reviewedVersions` / `reviews` 两级证据，判定会标注 `[fingerprint]` 或 `[symbol-review]`。
 - **0.2.1-rc.5 核对（2026-11-08）**：11 个契约文件与 rc.3 **逐字节相同**，且真机已升到该版本并跑通
   `selftest`（150 条会话、`unreadable 0`、`projectionUnbound 1`）→ 插件在该版本上工作正常。
 - **0.2.2-rc.1 评估（2026-11-08，未上真机）**：6 个文件有变化，但**全部是增量/内部改动**

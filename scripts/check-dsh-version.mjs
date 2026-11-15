@@ -20,6 +20,7 @@
  *                                      [--installed <version>] [--app-dir <dir>]
  */
 import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { BASELINE_FILE, fetchPackageFiles, latestFromFeed, sha } from './compat-lib.mjs'
 
@@ -30,18 +31,34 @@ const option = (name, fallback) => {
   return at >= 0 && argv[at + 1] !== undefined ? argv[at + 1] : fallback
 }
 
-function installedVersion(appDir) {
-  const candidates = [
-    join(appDir, '..', '..', 'dsh-runtimes', 'dsh-primary-runtime', 'runtime.json'),
-    join(process.env.DSH_HOME ?? '.', 'dsh-runtimes', 'dsh-primary-runtime', 'runtime.json'),
-  ]
-  for (const candidate of candidates) {
+/**
+ * Locate the installed desktop runtime.
+ *
+ * Runtimes live under <DSH_HOME>/dsh-runtimes, and DSH_HOME is unset in a bare
+ * shell, so `~/.dsh` is the reliable default: without it this reported
+ * `installed: unknown` on a perfectly normal install.
+ */
+function installedRuntime(appDir) {
+  const homes = [process.env.DSH_HOME, join(homedir(), '.dsh')]
+    .filter(home => typeof home === 'string' && home !== '')
+  for (const home of homes) {
+    const candidate = join(home, 'dsh-runtimes', 'dsh-primary-runtime', 'runtime.json')
     if (!existsSync(candidate)) continue
     try {
       const parsed = JSON.parse(readFileSync(candidate, 'utf8'))
-      if (typeof parsed.desktopVersion === 'string') return parsed.desktopVersion
+      if (typeof parsed.desktopVersion === 'string') return { version: parsed.desktopVersion, home }
     } catch {
       // Keep looking: a half-written runtime.json must not fail the check.
+    }
+  }
+  // Legacy layouts that keep the runtime beside the app instead of under the home.
+  const beside = join(appDir, '..', 'dsh-runtimes', 'dsh-primary-runtime', 'runtime.json')
+  if (existsSync(beside)) {
+    try {
+      const parsed = JSON.parse(readFileSync(beside, 'utf8'))
+      if (typeof parsed.desktopVersion === 'string') return { version: parsed.desktopVersion, home: appDir }
+    } catch {
+      // Fall through to unknown.
     }
   }
   return undefined
@@ -50,15 +67,28 @@ function installedVersion(appDir) {
 async function main() {
   const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'))
   const channel = option('--channel', 'nightly')
-  const installed = option('--installed', installedVersion(option('--app-dir', 'D:\\DeepSeek Harness')))
+  const runtime = installedRuntime(option('--app-dir', 'D:\\DeepSeek Harness'))
+  const installed = option('--installed', runtime?.version)
   const latest = await latestFromFeed(channel)
   const verified = [...baseline.verifiedVersions]
+  const reviewed = [...(baseline.reviewedVersions ?? [])]
   const reference = verified.at(-1)
 
-  const report = { channel, installed, latest, reference, verified, verdict: 'compatible', changed: [], missing: [], exit: 0 }
+  // `basis` says which evidence cleared the release: byte-identical fingerprints,
+  // or a symbol-level review recorded in docs/dsh-compat.json.
+  const report = {
+    channel, installed, dshHome: runtime?.home, latest, reference, verified, reviewed,
+    verdict: 'compatible', basis: 'fingerprint', changed: [], missing: [], exit: 0,
+  }
 
   if (verified.includes(latest)) {
     report.verdict = 'compatible'
+    report.basis = 'fingerprint'
+    report.exit = 0
+  } else if (reviewed.includes(latest)) {
+    report.verdict = 'compatible'
+    report.basis = 'symbol-review'
+    report.review = baseline.reviews?.[latest]
     report.exit = 0
   } else if (flag('--no-download')) {
     report.verdict = 'review-required'
@@ -95,10 +125,12 @@ async function main() {
   if (flag('--json')) {
     console.log(JSON.stringify(report, null, 2))
   } else {
-    console.log(`DSH installed  : ${installed ?? 'unknown'}`)
+    console.log(`DSH installed  : ${installed ?? 'unknown'}${report.dshHome === undefined ? '' : '  (' + report.dshHome + ')'}`)
     console.log(`DSH latest     : ${latest} (${channel})`)
-    console.log(`Verified with  : ${verified.join(', ')}`)
-    console.log(`Verdict        : ${report.verdict}`)
+    console.log(`Fingerprint-ok : ${verified.join(', ')}`)
+    if (reviewed.length > 0) console.log(`Symbol-reviewed: ${reviewed.join(', ')}`)
+    console.log(`Verdict        : ${report.verdict}${report.verdict === 'compatible' ? '  [' + report.basis + ']' : ''}`)
+    if (report.review !== undefined) console.log(`Review note    : ${report.review}`)
     if (report.changed.length > 0) {
       console.log('Changed contract files:')
       for (const file of report.changed) console.log('  - ' + file)

@@ -9,10 +9,22 @@
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
 | 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
-| 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ✅ **已适配**（未上真机） | 6 个文件变化，全部增量/内部；已改为优先读快照 `location`（回退 `locate`），见下方一节 |
+| 0.2.2-rc.3 | `@deepseek-ai/dsh-*@0.2.2-rc.3` | 0.3.0 | ✅ 符号级核对通过（未上真机） | 本插件调用的 9 组符号全部 SAME；`SESSION_FORMAT_VERSION` 仍为 4；证据见 `docs/dsh-compat.json` 的 `reviews` |
+| 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ✅ **真机实测通过，且适配已生效** | selftest：164 条会话归一化、`unreadable 0`、`projectionUnbound 0`、`artifacts.locationFromSnapshot = true`（说明优先读快照 `location` 这条新路径真的在跑） |
 | 0.2.1-rc.3 | `@deepseek-ai/dsh-*@0.2.1-rc.3` | 0.3.0 | ✅ 契约无变化 | 11 个契约文件与 rc.2 **逐字节相同**（本机仍是 rc.2，未装 rc.3，故为指纹结论） |
 | 0.2.1-rc.2 | `@deepseek-ai/dsh-*@0.2.1-rc.2` | 0.3.0 | ✅ **真机实测通过** | 11 个契约文件 sha256 比对无变化；且已在升级后的 0.2.1-rc.2 上跑通 `selftest`（83 条归一化 0 失败）与 `describe`（0 条 `undefined`） |
 | 0.1.5-rc.2（CLI） | `@deepseek-ai/dsh-*@0.1.5-rc.2` | 未验证 | ⚠️ 仅供参照 | 投影缓存的 `cachedSnapshot(meta, inheritedEventCount, keys)` 多一个参数，本插件按 0.2.x 的 `cachedSnapshot(meta)` 调用（多传参数无害，但未实测） |
+
+### 两级证据（verified 与 reviewed）
+
+`docs/dsh-compat.json` 里有两个列表，代表**不同强度的证据**，`check-dsh-version.mjs` 会打印它用的是哪一种：
+
+| 列表 | 含义 | 判定输出 |
+| --- | --- | --- |
+| `verifiedVersions` | 11 个契约文件与基线**逐字节相同** | `compatible [fingerprint]` |
+| `reviewedVersions` | 文件有变化，但**逐符号**核对过本插件实际调用的 API 后确认无需改动；`reviews` 记录证据 | `compatible [symbol-review]` |
+
+只有两者都没有的版本才会落到 `widen-ranges` / `review-required`。这样既不会误报，也不会把「没核对」说成「兼容」。
 
 ## 依赖的契约面
 
