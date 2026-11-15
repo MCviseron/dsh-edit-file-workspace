@@ -183,27 +183,28 @@ export type EditFileWorkspaceCardProps =
   & PropsLocale<'dsh-edit-file-workspace'>
   & InjectFace<EditFileWorkspaceCardFace>
 
-const cardStyle: CSSProperties = {
-  listStyle: 'none',
+const SURFACE: CSSProperties = {
+  borderRadius: 12,
   border: '1px solid var(--dsw-alias-border-l2)',
   background: 'var(--dsw-alias-bg-layer-3)',
-  borderRadius: 12,
   color: 'var(--dsw-alias-label-primary)',
+  overflow: 'hidden',
 }
 
 const headerStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'flex-start',
+  justifyContent: 'space-between',
   gap: 12,
-  padding: '14px 16px',
+  padding: '16px 16px 12px',
 }
 
 const titleStyle: CSSProperties = {
   margin: 0,
-  color: 'var(--dsw-alias-label-primary)',
   fontSize: 15,
   fontWeight: 600,
   lineHeight: 1.4,
+  color: 'var(--dsw-alias-label-primary)',
 }
 
 const descriptionStyle: CSSProperties = {
@@ -213,89 +214,109 @@ const descriptionStyle: CSSProperties = {
   lineHeight: 1.5,
 }
 
-const bodyStyle: CSSProperties = {
-  borderTop: '1px solid var(--dsw-alias-border-l2)',
-  margin: '0 16px',
-  padding: '8px 0 12px',
+const statsStyle: CSSProperties = {
+  display: 'flex',
+  gap: 10,
+  flex: '0 0 auto',
+  paddingTop: 2,
+  fontSize: 12,
+  lineHeight: 1.6,
+  color: 'var(--dsw-alias-label-tertiary)',
+  whiteSpace: 'nowrap',
 }
+
+const bodyStyle: CSSProperties = { padding: '0 16px 14px' }
 
 const toolbarStyle: CSSProperties = {
   display: 'flex',
-  gap: 8,
   alignItems: 'center',
-  padding: '10px 0',
+  gap: 8,
+  paddingBottom: 8,
 }
 
 const inputStyle: CSSProperties = {
-  border: '1px solid var(--dsw-alias-border-l2)',
-  background: 'var(--dsw-alias-bg-layer-3)',
-  color: 'var(--dsw-alias-label-primary)',
-  borderRadius: 8,
-  padding: '0 12px',
-  height: 34,
-  fontSize: 13,
-  lineHeight: 1.5,
-  width: '100%',
+  flex: '1 1 auto',
+  minWidth: 0,
+  height: 32,
+  padding: '0 10px',
   boxSizing: 'border-box',
+  fontSize: 12.5,
   font: 'inherit',
+  color: 'var(--dsw-alias-label-primary)',
+  background: 'var(--dsw-alias-bg-layer-3)',
+  border: '1px solid var(--dsw-alias-border-l2)',
+  borderRadius: 8,
 }
 
 const buttonStyle: CSSProperties = {
+  flex: '0 0 auto',
+  height: 32,
+  padding: '0 12px',
+  whiteSpace: 'nowrap',
   appearance: 'none',
+  fontSize: 12.5,
   font: 'inherit',
-  cursor: 'pointer',
-  border: '1px solid var(--dsw-alias-border-l2)',
   borderRadius: 8,
-  padding: '6px 16px',
-  fontSize: 13,
-  lineHeight: 1.5,
+  border: '1px solid var(--dsw-alias-border-l2)',
   background: 'transparent',
   color: 'var(--dsw-alias-label-secondary)',
+  cursor: 'pointer',
+}
+
+const listStyle: CSSProperties = {
+  maxHeight: 400,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
 }
 
 const rowStyle: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) 220px',
-  gap: 10,
+  display: 'flex',
   alignItems: 'center',
+  gap: 10,
   padding: '8px 0',
   borderTop: '1px solid var(--dsw-alias-border-l1)',
 }
 
-const cellTitleStyle: CSSProperties = {
+const rowMainStyle: CSSProperties = { flex: '1 1 auto', minWidth: 0 }
+
+const rowTitleStyle: CSSProperties = {
   fontSize: 13,
-  lineHeight: 1.4,
+  lineHeight: 1.45,
   color: 'var(--dsw-alias-label-primary)',
+  whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
 }
 
-const cellMutedStyle: CSSProperties = {
-  fontSize: 12,
-  lineHeight: 1.4,
+const rowMetaStyle: CSSProperties = {
+  fontSize: 11.5,
+  lineHeight: 1.5,
   color: 'var(--dsw-alias-label-tertiary)',
+  whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
 }
 
 const selectStyle: CSSProperties = {
-  border: '1px solid var(--dsw-alias-border-l2)',
-  background: 'var(--dsw-alias-bg-layer-3)',
-  color: 'var(--dsw-alias-label-primary)',
-  borderRadius: 8,
-  height: 34,
-  padding: '0 8px',
-  fontSize: 13,
+  flex: '0 0 auto',
+  width: 170,
+  maxWidth: '48%',
+  minWidth: 0,
+  height: 30,
+  padding: '0 6px',
+  boxSizing: 'border-box',
+  fontSize: 12.5,
   font: 'inherit',
+  color: 'var(--dsw-alias-label-primary)',
+  background: 'var(--dsw-alias-bg-layer-3)',
+  border: '1px solid var(--dsw-alias-border-l2)',
+  borderRadius: 8,
 }
 
-const noticeStyle: CSSProperties = {
-  margin: '8px 0 0',
+const footerStyle: CSSProperties = {
+  margin: '10px 0 0',
   fontSize: 12,
   lineHeight: 1.5,
-  color: 'var(--dsw-alias-state-success-primary)',
 }
 
 export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
@@ -312,7 +333,7 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
   if (state.status === 'loading') return null
   if (state.status === 'unavailable') {
     return (
-      <div style={cardStyle}>
+      <div style={SURFACE}>
         <header style={headerStyle}>
           <div>
             <h3 style={titleStyle}>{t('settings.title')}</h3>
@@ -331,6 +352,7 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
     const cwd = session.cwd ?? ''
     return title.toLowerCase().includes(needle) || id.toLowerCase().includes(needle) || cwd.toLowerCase().includes(needle)
   })
+  const grouped = state.sessions.filter(session => session.workspaceId !== null).length
 
   const projection = state.move?.projection
   const noticeText = state.notice?.kind === 'ok'
@@ -340,16 +362,18 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
     : state.notice?.kind === 'error'
       ? t('settings.moveFailed') + ': ' + state.notice.text
       : undefined
-  const noticeColor = state.notice?.kind === 'error' || (state.notice?.kind === 'ok' && projection !== undefined && projection !== 'bound' && projection !== 'folded')
-    ? 'var(--dsw-alias-label-error)'
-    : 'var(--dsw-alias-state-success-primary)'
+  const noticeIsWarning = state.notice?.kind === 'error' || (state.notice?.kind === 'ok' && projection !== undefined && projection !== 'bound' && projection !== 'folded')
 
   return (
-    <div style={cardStyle}>
+    <div style={SURFACE}>
       <header style={headerStyle}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h3 style={titleStyle}>{t('settings.title')}</h3>
           <p style={descriptionStyle}>{t('settings.description')}</p>
+        </div>
+        <div style={statsStyle}>
+          <span>{state.sessions.length + ' ' + t('settings.summarySessions')}</span>
+          <span>{grouped + ' ' + t('settings.summaryGrouped')}</span>
         </div>
       </header>
 
@@ -361,12 +385,13 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
             onChange={(event) => { setFilter(event.target.value) }}
             style={inputStyle}
           />
-          <button type="button" style={buttonStyle} onClick={() => { void props.refresh() }}>
+          <button type="button" style={buttonStyle} title={t('settings.refresh')} onClick={() => { void props.refresh() }}>
             {t('settings.refresh')}
           </button>
           <button
             type="button"
             style={buttonStyle}
+            title={t('settings.repairMetadata')}
             disabled={busy === REPAIR_KEY}
             onClick={() => {
               setBusy(REPAIR_KEY)
@@ -378,24 +403,26 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
           </button>
         </div>
 
-        {sessions.length === 0
-          ? <p style={cellMutedStyle}>{t('settings.noSessions')}</p>
-          : sessions.map((session) => {
-            const current = state.workspaces.find((workspace) => workspace.workspaceId === session.workspaceId)
-            const value = session.workspaceId ?? ''
-            const disabled = session.live || busy === session.sessionId
-            return (
-              <div key={session.sessionId} style={rowStyle}>
-                <div>
-                  <div style={cellTitleStyle}>{session.title ?? session.sessionId}</div>
-                  <div style={cellMutedStyle}>{session.cwd ?? ''}</div>
-                </div>
-                <div style={cellMutedStyle}>{current !== undefined ? current.title + ' — ' + current.path : t('settings.ungrouped')}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={listStyle}>
+          {sessions.length === 0
+            ? <p style={{ ...rowMetaStyle, padding: '10px 0', whiteSpace: 'normal' }}>{needle === '' ? t('settings.noSessions') : t('settings.noMatches')}</p>
+            : sessions.map((session, index) => {
+              const current = state.workspaces.find((workspace) => workspace.workspaceId === session.workspaceId)
+              const value = session.workspaceId ?? ''
+              const disabled = session.live || busy === session.sessionId
+              const label = (session.title ?? '').trim() === '' ? session.sessionId : session.title
+              const meta = [session.cwd ?? '', session.live ? t('settings.liveSession') : ''].filter(part => part !== '').join(' · ')
+              return (
+                <div key={session.sessionId} style={index === 0 ? { ...rowStyle, borderTop: 'none' } : rowStyle}>
+                  <div style={rowMainStyle}>
+                    <div style={rowTitleStyle} title={label}>{label}</div>
+                    <div style={rowMetaStyle} title={meta}>{meta}</div>
+                  </div>
                   <select
                     value={value}
                     disabled={disabled}
                     style={selectStyle}
+                    title={current === undefined ? t('settings.ungrouped') : current.title + ' — ' + current.path}
                     onChange={(event) => {
                       const next = event.target.value === '' ? null : event.target.value
                       setBusy(session.sessionId)
@@ -415,23 +442,22 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
                     <option value="">{t('settings.ungrouped')}</option>
                     {state.workspaces.map((workspace) => (
                       <option key={workspace.workspaceId} value={workspace.workspaceId}>
-                        {workspace.title} — {workspace.path}
+                        {workspace.title}
                       </option>
                     ))}
                   </select>
-                  {session.live ? <span style={cellMutedStyle}>{t('settings.liveSession')}</span> : null}
                 </div>
-              </div>
-            )
-          })}
+              )
+            })}
+        </div>
 
         {localError !== null
-          ? <p style={{ ...noticeStyle, color: 'var(--dsw-alias-label-error)' }} role="status">{t('settings.moveFailed') + ': ' + localError}</p>
+          ? <p style={{ ...footerStyle, color: 'var(--dsw-alias-label-error)' }} role="status">{t('settings.moveFailed') + ': ' + localError}</p>
           : null}
 
         {state.repair !== undefined
           ? (
-            <p style={noticeStyle} role="status">
+            <p style={{ ...footerStyle, color: 'var(--dsw-alias-label-tertiary)' }} role="status">
               {t('settings.repairDone') + ' — ' + state.repair.repaired + '/' + state.repair.scanned
                 + (state.repair.failed > 0 ? ' · ' + t('settings.repairFailedCount') + ' ' + state.repair.failed : '')}
             </p>
@@ -439,7 +465,14 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
           : null}
 
         {noticeText !== undefined
-          ? <p style={{ ...noticeStyle, color: noticeColor }} role="status">{noticeText}</p>
+          ? (
+            <p
+              style={{ ...footerStyle, color: noticeIsWarning ? 'var(--dsw-alias-label-error)' : 'var(--dsw-alias-state-success-primary)' }}
+              role="status"
+            >
+              {noticeText}
+            </p>
+          )
           : null}
       </div>
     </div>

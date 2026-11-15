@@ -17,6 +17,9 @@ export const zh = {
   'settings.repairing': '修复中…',
   'settings.repairDone': '缓存已修复',
   'settings.repairFailedCount': '未能修复',
+  'settings.summarySessions': '会话',
+  'settings.summaryGrouped': '已归属',
+  'settings.noMatches': '没有匹配的会话',
 } as const
 
 export const en = {
@@ -38,6 +41,9 @@ export const en = {
   'settings.repairing': 'Repairing…',
   'settings.repairDone': 'Cache repaired',
   'settings.repairFailedCount': 'failed',
+  'settings.summarySessions': 'sessions',
+  'settings.summaryGrouped': 'grouped',
+  'settings.noMatches': 'No matching sessions',
 } as const
 
 export type EditFileWorkspaceKey = keyof typeof zh
