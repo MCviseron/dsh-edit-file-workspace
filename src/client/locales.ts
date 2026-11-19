@@ -20,6 +20,8 @@ export const zh = {
   'settings.summarySessions': '会话',
   'settings.summaryGrouped': '已归属',
   'settings.noMatches': '没有匹配的会话',
+  'settings.liveMoveConfirm': '该会话正在使用中，移动会关闭它的页签，之后需要重新打开。继续吗？',
+  'settings.liveMoved': '原页签已关闭，请重新打开该会话',
 } as const
 
 export const en = {
@@ -44,6 +46,8 @@ export const en = {
   'settings.summarySessions': 'sessions',
   'settings.summaryGrouped': 'grouped',
   'settings.noMatches': 'No matching sessions',
+  'settings.liveMoveConfirm': 'This session is in use. Moving it closes its tab; you will need to open it again. Continue?',
+  'settings.liveMoved': 'the tab was closed, reopen the session',
 } as const
 
 export type EditFileWorkspaceKey = keyof typeof zh

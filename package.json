@@ -60,7 +60,7 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.host.json --noEmit",
-    "test": "node --experimental-strip-types --test test/logfile.test.ts test/persistence.test.ts",
+    "test": "node --experimental-strip-types --test test/logfile.test.ts test/persistence.test.ts test/live.test.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "prepare": "node build.mjs"
   },

@@ -41,6 +41,22 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 新增：移动「使用中」的会话
+
+此前 `ctx.sessions.get(id) !== undefined` 直接拒绝。现在改为**先交还、再移动**，三道保险：
+
+1. **有回合在跑就拒绝**（`ctx.agents.get(id)?.status === 'running'`）——绝不打断正在执行的 turn；
+2. **特性探测**：`ctx.sessions.liveEntryFor` + `detachEntered` 任一缺失 → 明确报「当前 DSH 版本不提供安全关闭会话的接口」，不硬搬；
+3. **确认落空就中止并等待**：调用后轮询 `sessions.get(id)`，2s 内仍持有则报超时、不移动。
+
+为什么这样是安全的：`detachEntered` 会 `store.delete` 并派发 `session/disposed`，而 jsonl 后端在该事件里执行 `writer.close()`（drain → flush → 释放内核租约）——文件此时才真正变冷。
+随后照常：移动目录 → 改头行 `cwd` → 重建投影缓存 → 挂到目标工作区。
+
+代价（已写进 README）：**那个已打开的页签会失效，需要重新打开**；界面上移动前会弹确认。
+另外首跳 `rename` 增加了 `EBUSY/EPERM/EACCES/ENOTEMPTY` 的退回重试（120/250/400ms）——刚关掉的写者会短暂占住目录。
+
+单测固定了三条保险的行为（`test/live.test.ts`，5 个用例：冷会话不触碰 store、running 拒绝、缺接口拒绝、正常 detach、store 不放手超时）。
+
 ### 界面（设置卡重做）
 
 改前实测（412×560 视口，`browser_snapshot` 的盒模型）：下拉框 `width: 829px`，而右侧内容区只有 612px

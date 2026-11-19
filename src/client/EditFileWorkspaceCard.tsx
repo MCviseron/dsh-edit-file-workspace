@@ -22,6 +22,8 @@ export type ProjectionRebind = 'bound' | 'folded' | 'retagged' | 'unavailable' |
 
 export interface MoveReport {
   projection: ProjectionRebind
+  /** True when the session was live and the host closed it so the log could move. */
+  liveClosed?: boolean
 }
 
 /** Counts from a metadata-cache repair run. */
@@ -356,9 +358,11 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
 
   const projection = state.move?.projection
   const noticeText = state.notice?.kind === 'ok'
-    ? t('settings.moved') + (projection === undefined || projection === 'bound' || projection === 'folded'
-      ? ''
-      : ' · ' + (projection === 'retagged' ? t('settings.projectionRetagged') : t('settings.projectionStale')))
+    ? t('settings.moved')
+      + (projection === undefined || projection === 'bound' || projection === 'folded'
+        ? ''
+        : ' · ' + (projection === 'retagged' ? t('settings.projectionRetagged') : t('settings.projectionStale')))
+      + (state.move?.liveClosed === true ? ' · ' + t('settings.liveMoved') : '')
     : state.notice?.kind === 'error'
       ? t('settings.moveFailed') + ': ' + state.notice.text
       : undefined
@@ -409,7 +413,7 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
             : sessions.map((session, index) => {
               const current = state.workspaces.find((workspace) => workspace.workspaceId === session.workspaceId)
               const value = session.workspaceId ?? ''
-              const disabled = session.live || busy === session.sessionId
+              const disabled = busy === session.sessionId
               const label = (session.title ?? '').trim() === '' ? session.sessionId : session.title
               const meta = [session.cwd ?? '', session.live ? t('settings.liveSession') : ''].filter(part => part !== '').join(' · ')
               return (
@@ -427,6 +431,11 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
                       const next = event.target.value === '' ? null : event.target.value
                       setBusy(session.sessionId)
                       setLocalError(null)
+                      // A live session is closed by the host before the move; say so first.
+                      if (session.live && !window.confirm(t('settings.liveMoveConfirm'))) {
+                        setBusy(null)
+                        return
+                      }
                       void Promise.resolve()
                         .then(() => props.move(session.sessionId, next))
                         .then((outcome) => {

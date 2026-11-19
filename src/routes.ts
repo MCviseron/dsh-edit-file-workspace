@@ -12,6 +12,7 @@ import {
   type SessionPersistenceLike,
   type StoredSessionHeader,
 } from './persistence.ts'
+import { detachLiveSession } from './live.ts'
 import { rebindProjectionCache, repairProjectionCaches, type ProjectionRebind, type RepairReport } from './projection.ts'
 
 export const EDIT_FILE_WORKSPACE_API = {
@@ -41,7 +42,7 @@ interface SessionSummary {
 interface DescribeState {
   workspaces: WorkspaceSummary[]
   sessions: SessionSummary[]
-  move?: { projection: ProjectionRebind }
+  move?: { projection: ProjectionRebind; liveClosed?: boolean }
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -90,7 +91,7 @@ function storedTitle(ctx: Context, header: StoredSessionHeader): string | undefi
   }
 }
 
-async function describeState(ctx: Context, move?: { projection: ProjectionRebind }): Promise<DescribeState> {
+async function describeState(ctx: Context, move?: { projection: ProjectionRebind; liveClosed?: boolean }): Promise<DescribeState> {
   const anyCtx = ctx as any
   const registry = anyCtx.workspaceRegistry
   const persistence = anyCtx.sessionPersistence as SessionPersistenceLike
@@ -166,15 +167,44 @@ async function reindexHeader(registry: any, header: StoredSessionHeader): Promis
   throw new Error('当前 DSH 版本的 workspaceRegistry 不提供头索引更新，无法移动会话')
 }
 
+/**
+ * Move one session's artifacts, retrying only the transient refusals a just-closed
+ * writer can leave behind (Windows keeps the directory busy for a moment).
+ *
+ * `moveSessionArtifacts` rejects before touching anything unless the failure is its own
+ * first rename, so a retry can never continue a half-relocated session.
+ */
+async function moveArtifactsWithRetry(
+  persistence: SessionPersistenceLike,
+  oldHeader: StoredSessionHeader,
+  newHeader: StoredSessionHeader,
+  location: string | undefined,
+): Promise<void> {
+  const delays = [0, 120, 250, 400]
+  let lastError: unknown
+  for (const delay of delays) {
+    if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay))
+    try {
+      moveSessionArtifacts(persistence, oldHeader, newHeader, location)
+      return
+    } catch (error) {
+      const code = (error as { code?: string }).code
+      if (code !== 'EBUSY' && code !== 'EPERM' && code !== 'EACCES' && code !== 'ENOTEMPTY') throw error
+      lastError = error
+    }
+  }
+  throw lastError
+}
+
 async function moveSession(ctx: Context, body: Record<string, unknown>): Promise<DescribeState> {
   const anyCtx = ctx as any
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
   if (sessionId === '') throw new Error('缺少 sessionId')
 
   const sessions = anyCtx.sessions
-  if (sessions.get(sessionId) !== undefined) {
-    throw new Error('该会话正在使用中，无法移动。请先关闭或归档该会话，再重试。')
-  }
+  // A live session is not refused: it is handed back to the host first (see src/live.ts),
+  // because its log stays open until the host dispatches `session/disposed`.
+  const live = sessions.get(sessionId) !== undefined
 
   const registry = anyCtx.workspaceRegistry
   const persistence = anyCtx.sessionPersistence as SessionPersistenceLike
@@ -205,11 +235,18 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
   }
 
   let projection: ProjectionRebind | undefined
+  let liveClosed = false
   if (!samePath(targetPath, await canonicalPath(oldHeader.cwd))) {
+    if (live) liveClosed = await detachLiveSession(anyCtx as { get(name: string): unknown }, sessionId)
     const newHeader: StoredSessionHeader = { ...oldHeader, cwd: targetPath }
-    moveSessionArtifacts(persistence, oldHeader, newHeader, stored.location)
-    await reindexHeader(registry, newHeader)
-    projection = await rebindProjectionCache(anyCtx as { get(name: string): unknown }, newHeader, oldHeader)
+    try {
+      await moveArtifactsWithRetry(persistence, oldHeader, newHeader, stored.location)
+      await reindexHeader(registry, newHeader)
+      projection = await rebindProjectionCache(anyCtx as { get(name: string): unknown }, newHeader, oldHeader)
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      throw new Error(liveClosed ? detail + '（已为该会话关闭页签，请重新打开）' : detail)
+    }
   }
 
   if (targetWorkspace === undefined) targetWorkspace = await registry.resolveByPath(targetPath)
@@ -222,7 +259,7 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
     await oldWorkspace.detachSession(sessionId)
   }
 
-  return describeState(ctx, projection === undefined ? undefined : { projection })
+  return describeState(ctx, projection === undefined ? undefined : { projection, liveClosed: liveClosed })
 }
 
 /**

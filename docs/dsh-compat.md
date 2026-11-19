@@ -41,6 +41,7 @@
 | `dsh-client-store/lib/index.js` | `createSnapshotStore` | 客户端状态容器（**构建期内联**） |
 | `dsh-client-ui-slots/lib/client.js` | `slots.register/inject` | 设置卡槽位 |
 | `dsh-client-locale/lib/client.js` | `locale.register/bind` | 文案 |
+| `dsh-session/lib/index.js`（`SessionStore`） | `liveEntryFor` + `detachEntered`（**内部方法**） | 移动「使用中」的会话前把写句柄交还宿主；运行时做特性探测，缺一个就拒绝 |
 
 ## 0.2.0-rc.2 → 0.2.1-rc.2 的实际差异（2026-10-17 核对）
 
