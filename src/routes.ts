@@ -1,8 +1,10 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ServerResponse } from 'node:http'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { spawn } from 'node:child_process'
+import { existsSync, rmSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import { isLoopbackRequest } from './loopback.ts'
 import { moveSessionArtifacts } from './move.ts'
 import {
@@ -13,6 +15,7 @@ import {
   type StoredSessionHeader,
 } from './persistence.ts'
 import { detachLiveSession } from './live.ts'
+import { warmSandboxRoot, type SandboxWarmReport } from './sandbox.ts'
 import { rebindProjectionCache, repairProjectionCaches, type ProjectionRebind, type RepairReport } from './projection.ts'
 
 export const EDIT_FILE_WORKSPACE_API = {
@@ -20,6 +23,7 @@ export const EDIT_FILE_WORKSPACE_API = {
   move: '/api/dsh-edit-file-workspace/move',
   selftest: '/api/dsh-edit-file-workspace/selftest',
   repair: '/api/dsh-edit-file-workspace/repair',
+  sandboxProbe: '/api/dsh-edit-file-workspace/sandbox-probe',
 } as const
 
 const MAX_BODY_BYTES = 64 * 1024
@@ -42,7 +46,63 @@ interface SessionSummary {
 interface DescribeState {
   workspaces: WorkspaceSummary[]
   sessions: SessionSummary[]
-  move?: { projection: ProjectionRebind; liveClosed?: boolean }
+  move?: { projection: ProjectionRebind; liveClosed?: boolean; sandbox?: SandboxWarmReport }
+}
+
+interface SandboxProbeReport {
+  ok: boolean
+  root: string
+  mode: string
+  enforcement?: string
+  exitCode: number | null
+  wrote: boolean
+}
+
+function runConfined(argv: string[], cwd: string): Promise<{ exitCode: number | null }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(argv[0] as string, argv.slice(1), { cwd: cwd, windowsHide: true, stdio: 'ignore' })
+    const timer = setTimeout(() => {
+      child.kill()
+      reject(new Error('沙箱探针超时'))
+    }, 20000)
+    child.on('error', (error) => { clearTimeout(timer); reject(error) })
+    child.on('close', (code) => { clearTimeout(timer); resolve({ exitCode: code }) })
+  })
+}
+
+/**
+ * Prove one root is writable under the file sandbox, in this process.
+ *
+ * Resolves the policy the way a tool layer would — from a session whose cwd is `root` —
+ * wraps a marker write through `sandbox.confine`, and reports whether the file appeared.
+ * That exercises the same grant path a moved session hits on its next execution, so a
+ * pass here means moving needs no restart to become writable.
+ */
+async function probeSandboxWrite(ctx: Context, body: Record<string, unknown>): Promise<SandboxProbeReport> {
+  const anyCtx = ctx as any
+  const root = typeof body.root === 'string' ? body.root.trim() : ''
+  if (root === '') throw new Error('缺少 root')
+  const sessionId = typeof body.sessionId === 'string' && body.sessionId !== ''
+    ? body.sessionId
+    : 'dsh-edit-file-workspace-probe'
+  const policyService = anyCtx.get?.('sandboxPolicy')
+  if (policyService === undefined || typeof policyService.resolve !== 'function') throw new Error('sandboxPolicy 服务不可用')
+  const sandbox = anyCtx.get?.('sandbox')
+  if (sandbox === undefined || typeof sandbox.confine !== 'function') throw new Error('sandbox 服务不可用')
+  const policy = policyService.resolve({ session: { id: sessionId, header: { cwd: root } }, mode: 'workspace-write' })
+  const marker = '.dsh-sandbox-probe-' + Date.now().toString(36) + '.txt'
+  const confined = await sandbox.confine(['cmd', '/d', '/s', '/c', 'echo probe> ' + marker], policy)
+  const { exitCode } = await runConfined(confined.argv, root)
+  const wrote = existsSync(join(root, marker))
+  if (wrote) rmSync(join(root, marker), { force: true })
+  return {
+    ok: wrote && exitCode === 0,
+    root: root,
+    mode: policy.mode,
+    enforcement: confined.enforcement,
+    exitCode: exitCode,
+    wrote: wrote,
+  }
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -91,7 +151,7 @@ function storedTitle(ctx: Context, header: StoredSessionHeader): string | undefi
   }
 }
 
-async function describeState(ctx: Context, move?: { projection: ProjectionRebind; liveClosed?: boolean }): Promise<DescribeState> {
+async function describeState(ctx: Context, move?: { projection: ProjectionRebind; liveClosed?: boolean; sandbox?: SandboxWarmReport }): Promise<DescribeState> {
   const anyCtx = ctx as any
   const registry = anyCtx.workspaceRegistry
   const persistence = anyCtx.sessionPersistence as SessionPersistenceLike
@@ -235,6 +295,7 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
   }
 
   let projection: ProjectionRebind | undefined
+  let sandbox: SandboxWarmReport | undefined
   let liveClosed = false
   if (!samePath(targetPath, await canonicalPath(oldHeader.cwd))) {
     if (live) liveClosed = await detachLiveSession(anyCtx as { get(name: string): unknown }, sessionId)
@@ -243,6 +304,9 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
       await moveArtifactsWithRetry(persistence, oldHeader, newHeader, stored.location)
       await reindexHeader(registry, newHeader)
       projection = await rebindProjectionCache(anyCtx as { get(name: string): unknown }, newHeader, oldHeader)
+      // The policy's workspace root is the live Session's cwd and the sandbox grants its ACE
+      // lazily, so point both at the directory the session just moved to.
+      sandbox = warmSandboxRoot(anyCtx as { get(name: string): unknown }, sessionId, oldHeader.cwd, targetPath)
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error)
       throw new Error(liveClosed ? detail + '（已为该会话关闭页签，请重新打开）' : detail)
@@ -259,7 +323,12 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
     await oldWorkspace.detachSession(sessionId)
   }
 
-  return describeState(ctx, projection === undefined ? undefined : { projection, liveClosed: liveClosed })
+  return describeState(
+    ctx,
+    projection === undefined && sandbox === undefined
+      ? undefined
+      : { projection: projection ?? 'bound', liveClosed: liveClosed, ...sandbox === undefined ? {} : { sandbox } },
+  )
 }
 
 /**
@@ -398,5 +467,23 @@ export function makeEditFileWorkspaceRoutes(ctx: Context): WebRoute[] {
     },
   }
 
-  return [describe, move, selftest, repair]
+  const sandboxProbe: WebRoute = {
+    kind: 'exact',
+    path: EDIT_FILE_WORKSPACE_API.sandboxProbe,
+    handler: async (req, res): Promise<void> => {
+      if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method-not-allowed' })
+      if (!isLoopbackRequest(req)) return json(res, 403, { ok: false, error: 'forbidden' })
+      const body = await readJsonBody(req)
+      if (body === undefined || typeof body !== 'object' || body === null) {
+        return json(res, 400, { ok: false, error: 'unreadable JSON body' })
+      }
+      try {
+        json(res, 200, { ok: true, value: await probeSandboxWrite(ctx, body as Record<string, unknown>) })
+      } catch (error) {
+        json(res, 200, { ok: false, error: error instanceof Error ? error.message : String(error) })
+      }
+    },
+  }
+
+  return [describe, move, selftest, repair, sandboxProbe]
 }

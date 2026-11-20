@@ -41,6 +41,28 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 修复：迁移后新目录写入报「工作目录 ACL 失败」
+
+根因（源码级）：
+
+- `sandboxPolicy.resolve({session})` 的 `workspaceRoot` 就是 **live Session 的 `header.cwd`**（`dsh-sandbox-policy` → `sessionWorkspaceRoot`）；
+- `sandbox-local` 把 workspace 根的 ACE **懒授予**并缓存：`workspaceGrants` 按根路径、`tempCapabilities` 按 `[sessionId, 根]`；
+- 于是迁移后策略仍指旧根、新根没有任何 ACE，下一次写入就死在 grant 步骤。
+
+修复（`src/sandbox.ts`）：迁移成功后立刻
+
+1. **丢弃该会话在旧根上的私有 temp 能力**（`tempCapabilities` 命中 `[id, 旧根]` → `dispose()` + `removeTempDir()`）；standing workspace ACE 保留（它是跨会话复用缓存）；
+2. **预热新根**：`materializeAclGrant(sessionId, 新根)` —— 让新根的 ACE 与私有 temp 能力在**用户还在看迁移结果时**就建好，把「之后某次莫名其妙的 ACL 失败」变成「迁移当场成功或当场报错」；
+3. 失败不静默：`move.sandbox.granted === 'failed'` 会在设置卡里红字显示原因。
+
+验证入口（新增路由 `POST /api/dsh-edit-file-workspace/sandbox-probe`，`{root, sessionId}`）：
+按工具层的方式 `resolve` 策略（session.cwd = root）→ `sandbox.confine` 包住一次标记写入 → 真正 spawn → 检查文件是否落地并清理。
+它走的就是迁移后会话下一次执行时那条 grant 路径，所以「探针通过」= 迁移后无需重启即可写。
+
+另一条可复核的事实：workspace 写身份是**确定性**的（`S-1-4-x-y` = `sha256(规范根路径)` 的低 8 字节取模），可以直接用 `Get-Acl` 断言某个根到底有没有 ACE——本次实测：未跑过沙箱的根（含本插件的根）都是 `NOMATCH`。
+
+单测：`test/sandbox.test.ts` 5 例（无提供方→skipped、无入口→skipped、正常预热并清旧能力、grant 抛错仍清旧能力、不误伤其它会话）。
+
 ### 新增：移动「使用中」的会话
 
 此前 `ctx.sessions.get(id) !== undefined` 直接拒绝。现在改为**先交还、再移动**，三道保险：

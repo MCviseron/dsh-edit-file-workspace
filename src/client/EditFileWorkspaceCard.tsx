@@ -24,6 +24,8 @@ export interface MoveReport {
   projection: ProjectionRebind
   /** True when the session was live and the host closed it so the log could move. */
   liveClosed?: boolean
+  /** Whether the new workspace root was authorised for the file sandbox. */
+  sandbox?: { granted: 'granted' | 'skipped' | 'failed'; detail?: string }
 }
 
 /** Counts from a metadata-cache repair run. */
@@ -459,6 +461,14 @@ export function EditFileWorkspaceCard(props: EditFileWorkspaceCardProps) {
               )
             })}
         </div>
+
+        {state.move?.sandbox?.granted === 'failed'
+          ? (
+            <p style={{ ...footerStyle, color: 'var(--dsw-alias-label-error)' }} role="status">
+              {t('settings.sandboxFailed') + (state.move.sandbox.detail === undefined ? '' : ': ' + state.move.sandbox.detail)}
+            </p>
+          )
+          : null}
 
         {localError !== null
           ? <p style={{ ...footerStyle, color: 'var(--dsw-alias-label-error)' }} role="status">{t('settings.moveFailed') + ': ' + localError}</p>

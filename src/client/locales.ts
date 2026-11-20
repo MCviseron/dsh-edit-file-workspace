@@ -22,6 +22,7 @@ export const zh = {
   'settings.noMatches': '没有匹配的会话',
   'settings.liveMoveConfirm': '该会话正在使用中，移动会关闭它的页签，之后需要重新打开。继续吗？',
   'settings.liveMoved': '原页签已关闭，请重新打开该会话',
+  'settings.sandboxFailed': '新目录的沙箱授权失败，写入前会报 ACL 错误',
 } as const
 
 export const en = {
@@ -48,6 +49,7 @@ export const en = {
   'settings.noMatches': 'No matching sessions',
   'settings.liveMoveConfirm': 'This session is in use. Moving it closes its tab; you will need to open it again. Continue?',
   'settings.liveMoved': 'the tab was closed, reopen the session',
+  'settings.sandboxFailed': 'the sandbox could not be authorised for the new directory; writes will fail on ACL',
 } as const
 
 export type EditFileWorkspaceKey = keyof typeof zh

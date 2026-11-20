@@ -42,6 +42,8 @@
 | `dsh-client-ui-slots/lib/client.js` | `slots.register/inject` | 设置卡槽位 |
 | `dsh-client-locale/lib/client.js` | `locale.register/bind` | 文案 |
 | `dsh-session/lib/index.js`（`SessionStore`） | `liveEntryFor` + `detachEntered`（**内部方法**） | 移动「使用中」的会话前把写句柄交还宿主；运行时做特性探测，缺一个就拒绝 |
+| `dsh-sandbox-local`（`sandbox` 服务） | `materializeAclGrant` + `tempCapabilities` + `removeTempDir`（**内部方法**） | 迁移后预热新根的 ACL 并释放旧根的私有 temp 能力；缺 `materializeAclGrant` 就报 `skipped` |
+| `dsh-sandbox-policy` | `resolve({session})` → `workspaceRoot = session.header.cwd` | 迁移后策略会随「重新从磁盘打开的会话」指向新根，这是无需重启的前提 |
 
 ## 0.2.0-rc.2 → 0.2.1-rc.2 的实际差异（2026-10-17 核对）
 
