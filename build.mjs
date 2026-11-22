@@ -11,9 +11,23 @@ const sharedExternal = [
 
 await mkdir('lib', { recursive: true })
 
-await build({
+/**
+ * Drop esbuild's module-provenance comments for installed packages.
+ *
+ * Those comments carry pnpm's virtual-store path, including a peer-resolution
+ * hash (`zustand@4.4.7_@types+react@…`) that the install graph mints per
+ * environment. Keeping them makes the committed bundles depend on how one
+ * machine happened to resolve its store, which is exactly what CI's
+ * "lib/ must match a fresh build" check is there to catch. Source comments
+ * (`// src/...`) stay, so a bundle still maps back to this repository.
+ */
+function stripPackageComments(code) {
+  return code.replace(/^\/\/ (?:\.\.\/)*node_modules\/.*\n/gm, '')
+}
+
+const host = await build({
   entryPoints: ['src/index.ts'],
-  outfile: 'lib/index.js',
+  write: false,
   bundle: true,
   format: 'esm',
   platform: 'node',
@@ -22,6 +36,8 @@ await build({
   sourcemap: false,
   logLevel: 'info',
 })
+
+await writeFile('lib/index.js', stripPackageComments(host.outputFiles[0]?.text ?? ''), 'utf8')
 
 const client = await build({
   entryPoints: ['src/client/index.ts'],
@@ -43,7 +59,7 @@ const client = await build({
   logLevel: 'info',
 })
 
-let code = client.outputFiles[0]?.text ?? ''
+let code = stripPackageComments(client.outputFiles[0]?.text ?? '')
 const useStrict = code.startsWith('"use strict";\n') ? '"use strict";\n' : code.startsWith("'use strict';\n") ? "'use strict';\n" : ''
 if (useStrict !== '') code = code.slice(useStrict.length)
 const wrapped = [
