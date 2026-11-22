@@ -4,13 +4,15 @@
     "0.2.0-rc.2": "DSH desktop 0.2.0-rc.2 (Electron 44, node 24.21.0, pnpm 11.7.0)",
     "0.2.1-rc.2": "DSH desktop 0.2.1-rc.2 (nightly, releaseDate 2026-10-17T09:22:23Z)",
     "0.2.1-rc.3": "DSH desktop 0.2.1-rc.3 (nightly, 2026-10-25 检查)",
-    "0.2.1-rc.5": "DSH desktop 0.2.1-rc.5 (nightly; 与 rc.3 逐字节相同)"
+    "0.2.1-rc.5": "DSH desktop 0.2.1-rc.5 (nightly; 与 rc.3 逐字节相同)",
+    "0.2.2-rc.5": "DSH desktop 0.2.2-rc.5"
   },
   "verifiedVersions": [
     "0.2.0-rc.2",
     "0.2.1-rc.2",
     "0.2.1-rc.3",
-    "0.2.1-rc.5"
+    "0.2.1-rc.5",
+    "0.2.2-rc.5"
   ],
   "peerRange": "^0.2.0-rc.2 || ^0.2.1-rc.2  (covers 0.2.1-rc.3 via the rc.2 arm)",
   "fingerprints": {
@@ -65,6 +67,21 @@
       "dsh-client-store/lib/index.js": "7272e501f184fdee",
       "dsh-client-ui-slots/lib/index.js": "57e1314e31a2015f",
       "dsh-client-locale/lib/client.js": "bad8fe9bfb07af2a"
+    },
+    "0.2.2-rc.5": {
+      "dsh-workspace/lib/index.js": "8964c54f3c3f2fd7",
+      "dsh-session-persistence/lib/index.js": "cc0b6d3a224133af",
+      "dsh-session-persistence-jsonl/lib/index.js": "69efef5f84dddf94",
+      "dsh-session-projection-cache/lib/index.js": "faf307dce5db2fb7",
+      "dsh-session-query/lib/index.js": "cd479b998f66e046",
+      "dsh-api-session-controller/lib/types/list.js": "a442b9fdc95ab895",
+      "dsh-host-webserver/lib/index.js": "81a85ab619d8977e",
+      "dsh-session/lib/index.js": "d9911b5e1585bcb1",
+      "dsh-client-store/lib/index.js": "32b934a5e47f2c1e",
+      "dsh-client-ui-slots/lib/index.js": "9a51dcdca222b68c",
+      "dsh-client-locale/lib/client.js": "c0b7e8edd44cfbe9",
+      "dsh-sandbox-local/lib/index.js": "3557bb25aaabd8c8",
+      "dsh-sandbox-policy/lib/index.js": "6c229f24f4b9ad67"
     }
   },
   "reviewedVersions": [

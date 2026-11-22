@@ -41,6 +41,23 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 周检 2026-11-22：适配 DSH 0.2.2-rc.5
+
+| 项 | 结果 |
+| --- | --- |
+| 本机 | 0.2.2-rc.3（上一轮重启后已升级） |
+| 最新 nightly | 0.2.2-rc.5 |
+| 判定 | `review-required` → 复核后实为 **契约未变**（可等价按 2 处理） |
+| 结论 | 0.2.2-rc.5 已升级为 `verifiedVersions`，`check-dsh-version.mjs` 现返回 `compatible [fingerprint]` |
+
+核对方式：不整文件 diff，只比对我依赖的东西——
+
+- **11 个既有契约文件**：rc.3 vs rc.5 **逐字节相同**（`identical=11 different=0`），故 rc.3 的符号级核对结论对 rc.5 直接成立；
+- **新依赖的两个内部包**（`dsh-sandbox-local`、`dsh-sandbox-policy`）：rc.3 vs rc.5 也**逐字节相同**，且 `materializeAclGrant`(2)、`tempCapabilities`(7)、`removeTempDir`(3)、`resolve(request`(1)、`sessionWorkspaceRoot`(2) 全部仍在；
+- 二者已加入 `scripts/fingerprint-dsh-compat.mjs` 的 `TRACKED`，指纹基线从 11 个文件扩到 **13** 个。
+
+peer 范围从 `^0.2.0-rc.2 || ^0.2.1-rc.2` 放宽为 `^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1`（8 个条目）——semver 的预发布规则决定了 `^0.2.1-rc.2` **不覆盖** `0.2.2-rc.x`。
+
 ### 修复：迁移后新目录写入报「工作目录 ACL 失败」
 
 根因（源码级）：

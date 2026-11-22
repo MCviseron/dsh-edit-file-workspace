@@ -8,6 +8,7 @@
 | DSH 桌面 | 宿主包版本 | 本插件 | 结论 | 依据 |
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
+| 0.2.2-rc.5 | `@deepseek-ai/dsh-*@0.2.2-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（指纹基线，13 个文件） | rc.3 ≡ rc.5：11 个契约文件 + `dsh-sandbox-local` + `dsh-sandbox-policy` 全部同哈希；`materializeAclGrant`/`tempCapabilities`/`removeTempDir` 仍在（各 2/7/3 处） |
 | 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
 | 0.2.2-rc.3 | `@deepseek-ai/dsh-*@0.2.2-rc.3` | 0.3.0 | ✅ 符号级核对通过（未上真机） | 本插件调用的 9 组符号全部 SAME；`SESSION_FORMAT_VERSION` 仍为 4；证据见 `docs/dsh-compat.json` 的 `reviews` |
 | 0.2.2-rc.1 | `@deepseek-ai/dsh-*@0.2.2-rc.1` | 0.3.0 | ✅ **真机实测通过，且适配已生效** | selftest：164 条会话归一化、`unreadable 0`、`projectionUnbound 0`、`artifacts.locationFromSnapshot = true`（说明优先读快照 `location` 这条新路径真的在跑） |

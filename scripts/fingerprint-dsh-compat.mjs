@@ -25,6 +25,9 @@ const TRACKED = {
   'dsh-client-store': ['lib/index.js'],
   'dsh-client-ui-slots': ['lib/index.js'],
   'dsh-client-locale': ['lib/client.js'],
+  // Internal APIs this plugin borrows: SessionStore detach and the Windows ACL grant cache.
+  'dsh-sandbox-local': ['lib/index.js'],
+  'dsh-sandbox-policy': ['lib/index.js'],
 }
 
 const version = process.argv[2]
