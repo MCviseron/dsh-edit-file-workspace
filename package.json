@@ -61,8 +61,9 @@
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.host.json --noEmit",
     "test": "node --experimental-strip-types --test test/logfile.test.ts test/persistence.test.ts test/live.test.ts test/sandbox.test.ts",
-    "check": "pnpm typecheck && pnpm test && pnpm build",
-    "prepare": "node build.mjs"
+    "check": "pnpm check:lockfile && pnpm typecheck && pnpm test && pnpm build",
+    "prepare": "node build.mjs",
+    "check:lockfile": "pnpm install --frozen-lockfile --lockfile-only --ignore-scripts --offline"
   },
   "dependencies": {},
   "peerDependencies": {

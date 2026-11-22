@@ -9,16 +9,16 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/dsh-client-locale':
-        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2
+        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1
         version: 0.2.1-rc.2(@deepseek-ai/cordis@4.0.4)
       '@deepseek-ai/dsh-client-ui-slots':
-        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2
+        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1
         version: 0.2.1-rc.2(@deepseek-ai/cordis@4.0.4)
       '@deepseek-ai/dsh-session-projection-cache':
-        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2
+        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1
         version: 0.2.1-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-session-projection@0.2.1-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-session@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-scope@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-invariants@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)))))(@deepseek-ai/dsh-session@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-scope@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-invariants@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4))))
       '@deepseek-ai/dsh-session-query':
-        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2
+        specifier: ^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1
         version: 0.2.1-rc.2(3f5e449185a4e00250f1d9e249d5c226)
     devDependencies:
       '@deepseek-ai/cordis':
