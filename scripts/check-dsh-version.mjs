@@ -19,7 +19,7 @@
  *   node scripts/check-dsh-version.mjs [--json] [--no-download] [--channel nightly]
  *                                      [--installed <version>] [--app-dir <dir>]
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { BASELINE_FILE, fetchPackageFiles, latestFromFeed, sha } from './compat-lib.mjs'
@@ -37,6 +37,10 @@ const option = (name, fallback) => {
  * Runtimes live under <DSH_HOME>/dsh-runtimes, and DSH_HOME is unset in a bare
  * shell, so `~/.dsh` is the reliable default: without it this reported
  * `installed: unknown` on a perfectly normal install.
+ *
+ * 0.2.2-rc.5 dropped `dsh-primary-runtime/runtime.json` (that directory now
+ * only holds `dependencies`), so the last resort reads the version out of the
+ * shipped Electron archive instead of guessing.
  */
 function installedRuntime(appDir) {
   const homes = [process.env.DSH_HOME, join(homedir(), '.dsh')]
@@ -61,7 +65,48 @@ function installedRuntime(appDir) {
       // Fall through to unknown.
     }
   }
+  const bundled = desktopVersionFromArchive(appDir)
+  if (bundled !== undefined) return { version: bundled, home: appDir }
   return undefined
+}
+
+/**
+ * Read the desktop version straight out of the shipped app bundle.
+ *
+ * An asar is a JSON index followed by the concatenated file bodies, so the
+ * root `package.json` is readable with two reads and no unpacking. Any
+ * malformed archive reads as `undefined`: a version probe must never be the
+ * reason a check fails.
+ */
+function desktopVersionFromArchive(appDir) {
+  let handle
+  try {
+    handle = openSync(join(appDir, 'resources', 'app.asar'), 'r')
+    const head = Buffer.alloc(8)
+    readSync(handle, head, 0, 8, 0)
+    const headerSize = head.readUInt32LE(4)
+    const headerBytes = Buffer.alloc(headerSize)
+    readSync(handle, headerBytes, 0, headerSize, 8)
+    const jsonLength = headerBytes.readUInt32LE(4)
+    const index = JSON.parse(headerBytes.subarray(8, 8 + jsonLength).toString('utf8'))
+    const manifest = index.files?.['package.json']
+    if (manifest === undefined) return undefined
+    const size = Number(manifest.size)
+    const body = Buffer.alloc(size)
+    readSync(handle, body, 0, size, 8 + headerSize + Number(manifest.offset))
+    const parsed = JSON.parse(body.toString('utf8'))
+    return typeof parsed.version === 'string' ? parsed.version : undefined
+  } catch {
+    return undefined
+  } finally {
+    if (handle !== undefined) {
+      try {
+        closeSync(handle)
+      } catch {
+        // A leaked read handle on a probe is not worth failing the check over.
+      }
+    }
+  }
 }
 
 async function main() {

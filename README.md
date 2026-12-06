@@ -94,7 +94,7 @@ curl.exe -s -X POST http://127.0.0.1:<端口>/api/dsh-edit-file-workspace/selfte
 | 0.2.0-rc.2 | 0.2.0-rc.2 | ✅ 已实测（本机） |
 | 0.2.1-rc.2 | 0.2.1-rc.2 | ✅ 契约逐文件比对无变化 |
 | 0.2.2-rc.1 / rc.3 | 0.2.2-rc.1 / rc.3 | ✅ 真机实测（rc.1）＋符号级核对（rc.3） |
-| 0.2.2-rc.5 | 0.2.2-rc.5 | ✅ 与 rc.3 逐字节相同（13 个契约文件指纹） |
+| 0.2.2-rc.5 | 0.2.2-rc.5 | ✅ 真机实测（本机即 rc.5：selftest 220/220、describe 0 条 undefined） |
 
 ```powershell
 node scripts/check-dsh-version.mjs      # 退出码 0=无需改动 2=只需放宽范围 3=契约变了要人工评估

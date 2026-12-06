@@ -41,6 +41,19 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 周检 2026-12-06：本机已升到 0.2.2-rc.5，真机复核通过
+
+| 项 | 结果 |
+| --- | --- |
+| 本机 | **0.2.2-rc.5**（`D:\DeepSeek Harness`） |
+| 最新 nightly | 0.2.2-rc.5 |
+| 判定 | `compatible` [fingerprint] —— 无需改代码 |
+| 真机证据 | `selftest`：220/220 归一化、`unreadable 0`、`artifacts.locationFromSnapshot = true`；`describe`：`ok=true`、31 工作区、220 会话、**0 条 `undefined`** |
+
+顺带修了检测器：**0.2.2-rc.5 起 `dsh-runtimes/dsh-primary-runtime/runtime.json` 不再存在**（该目录只剩 `dependencies/`），
+`check-dsh-version.mjs` 因此报 `installed: unknown`。现在多了一条回退路径：直接读 `resources/app.asar` 根 `package.json` 的 `version`
+（asar = JSON 索引 + 拼接的文件体，两次 `read` 即可，不依赖运行时布局；任何解析失败都返回 `undefined`，绝不因为探测失败而让检查失败）。
+
 ### 周检 2026-11-22：适配 DSH 0.2.2-rc.5
 
 | 项 | 结果 |

@@ -85,7 +85,7 @@ All three require a loopback peer and same-origin Host.
 | 0.2.0-rc.2 | 0.2.0-rc.2 | ✅ tested on a real install |
 | 0.2.1-rc.2 | 0.2.1-rc.2 | ✅ contract files byte-identical |
 | 0.2.2-rc.1 / rc.3 | 0.2.2-rc.1 / rc.3 | ✅ live (rc.1) + symbol review (rc.3) |
-| 0.2.2-rc.5 | 0.2.2-rc.5 | ✅ byte-identical to rc.3 (13 contract fingerprints) |
+| 0.2.2-rc.5 | 0.2.2-rc.5 | ✅ live (this machine runs rc.5: selftest 220/220, describe 0 undefined) |
 
 ```powershell
 node scripts/check-dsh-version.mjs   # exit 0=no change needed, 2=widen ranges only, 3=contract changed, review
