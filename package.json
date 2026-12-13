@@ -60,7 +60,7 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.host.json --noEmit",
-    "test": "node --experimental-strip-types --test test/logfile.test.ts test/persistence.test.ts test/live.test.ts test/sandbox.test.ts",
+    "test": "node --experimental-strip-types --test test/logfile.test.ts test/persistence.test.ts test/live.test.ts test/sandbox.test.ts test/projection.test.ts",
     "check": "pnpm check:lockfile && pnpm typecheck && pnpm test && pnpm build",
     "prepare": "node build.mjs",
     "check:lockfile": "pnpm install --frozen-lockfile --lockfile-only --ignore-scripts --offline"
@@ -68,14 +68,14 @@
   "dependencies": {},
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/dsh-client-locale": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-store": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-host-webserver": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-session-persistence": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-session-projection-cache": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-session-query": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1",
-    "@deepseek-ai/dsh-workspace": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-locale": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-host-webserver": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-persistence": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-projection-cache": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-query": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-workspace": "^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {

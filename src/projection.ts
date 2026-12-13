@@ -12,6 +12,9 @@
 import { headerOf, type StoredSessionHeader } from './persistence.ts'
 
 export interface ProjectionCacheLike {
+  /** 0.3.0 renamed the zero-I/O read; it returns the rows map itself. */
+  checkpointRowsForHeader?(header: StoredSessionHeader, options?: { acceptLowerFormatVersion?: boolean }): Record<string, unknown> | undefined
+  /** <=0.2.2 wrapped the same rows in `{ values }`. */
   cachedSnapshot?(header: StoredSessionHeader, keys?: readonly string[]): { values?: Record<string, unknown> } | undefined
   coldSnapshot?(header: StoredSessionHeader, inheritedEventCount: number, events: readonly unknown[]): unknown
   recordFor?(id: string, identity: unknown): { rows?: Record<string, unknown> } | undefined
@@ -40,11 +43,27 @@ function identityOf(header: StoredSessionHeader, inheritedEventCount: number): R
   }
 }
 
+/**
+ * Read the checkpoint rows bound to one header, across both cache shapes.
+ *
+ * 0.3.0 dropped `cachedSnapshot`/`coldSnapshot` and serves the same rows through
+ * `checkpointRowsForHeader`; asking the new name first keeps titles working there,
+ * and the old name keeps every 0.2.x build working.
+ */
+export function cachedProjectionRows(
+  cache: ProjectionCacheLike,
+  header: StoredSessionHeader,
+): Record<string, unknown> | undefined {
+  const rows = cache.checkpointRowsForHeader?.(header)
+  if (rows !== undefined) return rows
+  return cache.cachedSnapshot?.(header)?.values
+}
+
 function isBound(cache: ProjectionCacheLike, header: StoredSessionHeader, inheritedEventCount: number): boolean {
   if (typeof cache.recordFor === 'function') {
     return cache.recordFor(header.id, identityOf(header, inheritedEventCount)) !== undefined
   }
-  return cache.cachedSnapshot?.(header) !== undefined
+  return cachedProjectionRows(cache, header) !== undefined
 }
 
 async function waitForBound(cache: ProjectionCacheLike, header: StoredSessionHeader, inheritedEventCount: number): Promise<boolean> {
@@ -74,6 +93,8 @@ export async function rebindProjectionCache(
   const inherited = typeof header.isSeeded === 'boolean' && header.isSeeded ? undefined : 0
   if (inherited !== undefined && isBound(cache, header, inherited)) return 'bound'
 
+  // 0.3.0 removed `coldSnapshot`, so there the move re-tags the previous rows below
+  // instead of folding the log again: same rows, one longer replay on next open.
   const query = host.get('sessionQuery') as SessionQueryLike | undefined
   if (typeof query?.readSession === 'function' && typeof cache.coldSnapshot === 'function') {
     try {

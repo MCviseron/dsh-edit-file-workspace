@@ -46,6 +46,9 @@ export async function detachLiveSession(host: ServiceHost, sessionId: string): P
   }
 
   // Guard 2: refuse on a build that no longer offers the internal detach pair.
+  // 0.3.0 removed both (`liveEntry`/`detach` vanish from the package), so there is
+  // no safe way to release the log handle: say so instead of moving a file a live
+  // writer still holds.
   if (typeof sessions.liveEntryFor !== 'function' || typeof sessions.detachEntered !== 'function') {
     throw new Error('当前 DSH 版本不提供安全关闭会话的接口，无法移动正在使用的会话。请先关闭该会话页签再重试。')
   }

@@ -41,6 +41,29 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 周检 2026-12-13：适配 DSH 0.3.0-rc.1（破坏性改动，已防御性适配）
+
+| 项 | 结果 |
+| --- | --- |
+| 本机 | 0.2.2-rc.5 |
+| 最新 nightly | **0.3.0-rc.1**（次版本号跳变） |
+| 判定 | `review-required` → 复核为**破坏性**，已适配 |
+
+**破坏性点 1：投影缓存读法改名。** 0.3.0 移除了 `cachedSnapshot(header, keys)`（原来返回 `{ values }`）与 `coldSnapshot(...)`，
+改为 `checkpointRowsForHeader(header, options)`（直接返回 rows 映射）。
+适配：新增 `cachedProjectionRows(cache, header)`，**优先新名、回退旧名**；`routes.ts` 的标题读取改走它。
+`coldSnapshot` 缺失时退回「重打标签」路径（同一批 rows，代价是下次打开多一次 replay）。
+
+**破坏性点 2：会话 detach 入口移除。** 0.3.0 的 `dsh-session` 里 `liveEntryFor`/`detachEntered` **0 命中**
+（`detach` 一词只剩事件快照语义）。这意味着 0.3.0 上无法安全释放日志写句柄，
+所以「移动使用中的会话」会按既有第 2 道保险**明确拒绝**——不是静默失败，也不会去搬一个还被写着的文件。
+
+**增量项（无需改）**：`sessionQuery.readSession` 多返回 `persistedEventCount`；`sandboxPolicy.resolve`/`sessionWorkspaceRoot`、
+`sandbox-local.materializeAclGrant`、`WebRoute`、`SESSION_FORMAT_VERSION = 4` 全部不变。
+
+peer 范围放宽为 `^0.2.0-rc.2 || ^0.2.1-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1`（8 条）。
+新增 `test/projection.test.ts`（5 例）钉住两种缓存形状与优先级。
+
 ### 周检 2026-12-06：本机已升到 0.2.2-rc.5，真机复核通过
 
 | 项 | 结果 |

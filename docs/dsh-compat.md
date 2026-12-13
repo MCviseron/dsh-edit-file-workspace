@@ -8,6 +8,7 @@
 | DSH 桌面 | 宿主包版本 | 本插件 | 结论 | 依据 |
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
+| 0.3.0-rc.1 | `@deepseek-ai/dsh-*@0.3.0-rc.1` | 0.3.0 | ⚠️ **已适配（防御性），未上真机** | 见下方「0.3.0 破坏性改动」：`cachedSnapshot`/`coldSnapshot` → `checkpointRowsForHeader`；`liveEntryFor`/`detachEntered` 已移除 |
 | 0.2.2-rc.5 | `@deepseek-ai/dsh-*@0.2.2-rc.5` | 0.3.0 | ✅ **真机实测通过**（2026-12-06，本机已升级到 rc.5） | 契约层面：11 个契约文件 + `dsh-sandbox-local` + `dsh-sandbox-policy` 与 rc.3 逐字节相同（13 文件指纹）。运行层面：`selftest` 220 条会话归一化 220、`unreadable 0`、`artifacts.locationFromSnapshot = true`；`describe` `ok=true`、220 条会话 **0 条 `undefined`**、31 个工作区 |
 | 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
 | 0.2.2-rc.3 | `@deepseek-ai/dsh-*@0.2.2-rc.3` | 0.3.0 | ✅ 符号级核对通过（未上真机） | 本插件调用的 9 组符号全部 SAME；`SESSION_FORMAT_VERSION` 仍为 4；证据见 `docs/dsh-compat.json` 的 `reviews` |
@@ -19,6 +20,22 @@
 > **0.2.2-rc.5 删掉了 `dsh-runtimes/dsh-primary-runtime/runtime.json`**（该目录现在只剩 `dependencies/`），
 > `scripts/check-dsh-version.mjs` 因此一度报 `installed: unknown`。现改为回退读取 `resources/app.asar` 里的
 > 根 `package.json` 版本（asar 索引 + 一次读取，不依赖任何运行时布局）。
+
+### 0.3.0-rc.1 破坏性改动（2026-12-13 核对）
+
+| 符号 | 0.2.2-rc.5 | 0.3.0-rc.1 | 处理 |
+| --- | --- | --- | --- |
+| `sessionProjectionCache.cachedSnapshot(header, keys)` | 返回 `{ values }` | **移除** | 改为优先 `checkpointRowsForHeader(header)`（直接返回 rows 映射），旧名保留作回退 |
+| `sessionProjectionCache.coldSnapshot(header, cut, events)` | 存在 | **移除** | 存在时仍走折叠；不存在时退回「重打标签」路径（同 rows，下次打开多一次 replay） |
+| `sessionProjectionCache.recordFor` / `put` | 存在 | **存在** | 不变 |
+| `SessionStore.liveEntryFor` / `detachEntered` | 存在 | **移除**（全包 0 命中） | 运行时探测失败 → 明确报「当前 DSH 版本不提供安全关闭会话的接口」，拒绝而非硬搬 |
+| `sessionQuery.readSession` | `{session, inheritedEventCount, events}` | 多一个 `persistedEventCount`（**增量**） | 不用改，多余字段无害 |
+| `sandboxPolicy.resolve` / `sessionWorkspaceRoot` | 存在 | **存在** | 不变 |
+| `sandbox-local.materializeAclGrant` | 存在 | **存在** | 不变 |
+| `SESSION_FORMAT_VERSION` | 4 | **4** | 不变，日志头改写与代际文件名无需重验 |
+
+结论：0.3.0 是**破坏性**版本（两个投影读法改名/移除 + 会话 detach 移除），但都在本插件的防御性探测之内，
+因此不需要停下来问用户。代价是 **0.3.0 上「移动使用中的会话」会被拒绝**（仍可移动已关闭的会话）。
 
 ### 两级证据（verified 与 reviewed）
 

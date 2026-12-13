@@ -16,7 +16,7 @@ import {
 } from './persistence.ts'
 import { detachLiveSession } from './live.ts'
 import { warmSandboxRoot, type SandboxWarmReport } from './sandbox.ts'
-import { rebindProjectionCache, repairProjectionCaches, type ProjectionRebind, type RepairReport } from './projection.ts'
+import { cachedProjectionRows, rebindProjectionCache, repairProjectionCaches, type ProjectionRebind, type RepairReport } from './projection.ts'
 
 export const EDIT_FILE_WORKSPACE_API = {
   describe: '/api/dsh-edit-file-workspace/describe',
@@ -145,7 +145,7 @@ function storedTitle(ctx: Context, header: StoredSessionHeader): string | undefi
   const cache = (ctx as any).get?.('sessionProjectionCache')
   if (cache === undefined) return undefined
   try {
-    return titleOf(cache.cachedSnapshot?.(header))
+    return titleOf(cachedProjectionRows(cache, header))
   } catch {
     return undefined
   }
