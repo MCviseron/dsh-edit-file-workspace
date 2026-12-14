@@ -8,7 +8,7 @@
 | DSH 桌面 | 宿主包版本 | 本插件 | 结论 | 依据 |
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
-| 0.3.0-rc.1 | `@deepseek-ai/dsh-*@0.3.0-rc.1` | 0.3.0 | ⚠️ **已适配（防御性），未上真机** | 见下方「0.3.0 破坏性改动」：`cachedSnapshot`/`coldSnapshot` → `checkpointRowsForHeader`；`liveEntryFor`/`detachEntered` 已移除 |
+| 0.3.0-rc.1 | `@deepseek-ai/dsh-*@0.3.0-rc.1` | 0.3.0 | ✅ **真机通过（2026-12-14）**：插件加载、`describe` 200、261 会话渲染；期间修掉「标题显示成会话 ID」 | 见下方「0.3.0 破坏性改动」：`cachedSnapshot`/`coldSnapshot` → `checkpointRowsForHeader`（返回 `{ver,seq,val}` 原始行）；`liveEntryFor`/`detachEntered` 已移除 |
 | 0.2.2-rc.5 | `@deepseek-ai/dsh-*@0.2.2-rc.5` | 0.3.0 | ✅ **真机实测通过**（2026-12-06，本机已升级到 rc.5） | 契约层面：11 个契约文件 + `dsh-sandbox-local` + `dsh-sandbox-policy` 与 rc.3 逐字节相同（13 文件指纹）。运行层面：`selftest` 220 条会话归一化 220、`unreadable 0`、`artifacts.locationFromSnapshot = true`；`describe` `ok=true`、220 条会话 **0 条 `undefined`**、31 个工作区 |
 | 0.2.1-rc.5 | `@deepseek-ai/dsh-*@0.2.1-rc.5` | 0.3.0 | ✅ **与 rc.3 逐字节相同**（真机在跑，selftest 通过） | 11 个契约文件哈希与 rc.3 完全一致 |
 | 0.2.2-rc.3 | `@deepseek-ai/dsh-*@0.2.2-rc.3` | 0.3.0 | ✅ 符号级核对通过（未上真机） | 本插件调用的 9 组符号全部 SAME；`SESSION_FORMAT_VERSION` 仍为 4；证据见 `docs/dsh-compat.json` 的 `reviews` |

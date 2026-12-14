@@ -50,12 +50,31 @@ function identityOf(header: StoredSessionHeader, inheritedEventCount: number): R
  * `checkpointRowsForHeader`; asking the new name first keeps titles working there,
  * and the old name keeps every 0.2.x build working.
  */
+/**
+ * Unwrap one stored row's value.
+ *
+ * `checkpointRowsForHeader` hands back the raw checkpoint cells
+ * (`{ ver, seq, val }`); `cachedSnapshot` already decoded them. Reading `val`
+ * when it is present makes both shapes produce the same values map, and a plain
+ * value passes through unchanged.
+ */
+function rowValue(entry: unknown): unknown {
+  if (entry !== null && typeof entry === 'object' && 'val' in entry) {
+    return (entry as { val: unknown }).val
+  }
+  return entry
+}
+
 export function cachedProjectionRows(
   cache: ProjectionCacheLike,
   header: StoredSessionHeader,
 ): Record<string, unknown> | undefined {
-  const rows = cache.checkpointRowsForHeader?.(header)
-  if (rows !== undefined) return rows
+  const raw = cache.checkpointRowsForHeader?.(header)
+  if (raw !== undefined) {
+    const decoded: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(raw)) decoded[key] = rowValue(entry)
+    return decoded
+  }
   return cache.cachedSnapshot?.(header)?.values
 }
 

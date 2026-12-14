@@ -41,6 +41,27 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 真机体检 2026-12-14：0.3.0-rc.1 实机发现并修复「标题显示成会话 ID」
+
+上一轮的 0.3.0 适配只做到符号级。本机升到 0.3.0-rc.1 后实测，**暴露一个真机缺陷**：
+
+| 项 | 现场 |
+| --- | --- |
+| 插件加载 | ✅ 真实客户端 `POST /api/dsh-edit-file-workspace/describe` → **200** |
+| 卡片渲染 | ✅ 261 会话 / 185 已归属，19 行 + 下拉正常 |
+| **标题** | ❌ 可见 19 行**全部显示会话 UUID**（0.2.2 上正常） |
+
+根因：0.3.0 的 `checkpointRowsForHeader(header)` 返回的是**原始存储行** `{ ver, seq, val }`，而 ≤0.2.2 的 `cachedSnapshot` 已经解码成纯值。
+我上一轮直接把「原始行」当「值」读，于是 `rows.title` 拿到的是 cell 对象 → `titleOf()` 判为非字符串 → 回退成 `sessionId`。
+磁盘取证：`~/.dsh/storages/session_projcache/sessions/*.json` 里 40/40 条记录都有 `title` 行，形状为 `{ver,seq,val}`。
+
+修复：`src/projection.ts` 增加 `rowValue()`，读到 cell 就取 `val`，纯值原样透传——两种形状输出同一份值映射。
+离线验证（真实缓存 221 条）：解码后得到真实标题与 `lastPromptAt`，正是此前显示为 UUID 的那批会话。
+新增 2 个用例钉住 cell/纯值两种形状（`pnpm check` 37 例全过）。
+
+顺带修检测器：`~/.dsh/dsh-runtimes/dsh-primary-runtime/runtime.json` 在**就地升级后不会被刷新**（0.3.0-rc.1 安装后仍写着 `0.2.2-rc.5`），
+导致 `check-dsh-version.mjs` 把本机版本报错。现在**优先读 `resources/app.asar`**（真正在跑的代码），`runtime.json` 降为回退。
+
 ### 周检 2026-12-13：适配 DSH 0.3.0-rc.1（破坏性改动，已防御性适配）
 
 | 项 | 结果 |

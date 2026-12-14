@@ -38,11 +38,15 @@ const option = (name, fallback) => {
  * shell, so `~/.dsh` is the reliable default: without it this reported
  * `installed: unknown` on a perfectly normal install.
  *
- * 0.2.2-rc.5 dropped `dsh-primary-runtime/runtime.json` (that directory now
- * only holds `dependencies`), so the last resort reads the version out of the
- * shipped Electron archive instead of guessing.
+ * The shipped Electron archive is asked FIRST: it is the code that actually
+ * runs, while `runtime.json` is written by the installer and survives an
+ * in-place update (0.3.0-rc.1 was installed over a home still carrying
+ * `desktopVersion: 0.2.2-rc.5`). `runtime.json` stays as the fallback for a
+ * layout where the archive is not where we expect it.
  */
 function installedRuntime(appDir) {
+  const bundled = desktopVersionFromArchive(appDir)
+  if (bundled !== undefined) return { version: bundled, home: appDir }
   const homes = [process.env.DSH_HOME, join(homedir(), '.dsh')]
     .filter(home => typeof home === 'string' && home !== '')
   for (const home of homes) {
@@ -65,8 +69,6 @@ function installedRuntime(appDir) {
       // Fall through to unknown.
     }
   }
-  const bundled = desktopVersionFromArchive(appDir)
-  if (bundled !== undefined) return { version: bundled, home: appDir }
   return undefined
 }
 
