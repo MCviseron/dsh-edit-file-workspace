@@ -86,6 +86,8 @@ All three require a loopback peer and same-origin Host.
 | 0.2.1-rc.2 | 0.2.1-rc.2 | ✅ contract files byte-identical |
 | 0.2.2-rc.1 / rc.3 | 0.2.2-rc.1 / rc.3 | ✅ live (rc.1) + symbol review (rc.3) |
 | 0.2.2-rc.5 | 0.2.2-rc.5 | ✅ live (this machine runs rc.5: selftest 220/220, describe 0 undefined) |
+| 0.3.0-rc.1 | 0.3.0-rc.1 | ✅ live (2026-12-14: describe 200, 261 sessions, 0 undefined) |
+| 0.3.0-rc.4 | 0.3.0-rc.4 | ✅ contract unchanged (comment/version-only diff) |
 
 ```powershell
 node scripts/check-dsh-version.mjs   # exit 0=no change needed, 2=widen ranges only, 3=contract changed, review
