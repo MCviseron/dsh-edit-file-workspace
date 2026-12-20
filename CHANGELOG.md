@@ -41,6 +41,22 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 周检 2026-12-20：适配 DSH 0.3.0-rc.4（契约未变）
+
+| 项 | 结果 |
+| --- | --- |
+| 本机 | 0.3.0-rc.1 |
+| 最新 nightly | **0.3.0-rc.4** |
+| 判定 | `review-required` → 复核后为**增量/仅注释**，无破坏性 |
+| 结论 | 13 个契约文件指纹已登记到 rc.4，`check-dsh-version.mjs` 现返回 `compatible [fingerprint]` |
+
+唯一变动的契约文件是 `dsh-session-projection-cache/lib/index.js`：整包 diff 只有 1 个 hunk，
+且是文档路径注释（`proposed/` → `implemented/`）。包内其余变动为 README、`package.json` 的版本号/依赖版本、
+`lib/types/index.d.ts` 与 `src/index.ts` 的同一处注释——**没有任何可执行代码或类型签名变化**。
+`checkpointRowsForHeader` / `recordFor` / `put` 签名与行为均未变。
+
+peer 范围 `… || ^0.3.0-rc.1` 已覆盖同 0.3.0 元组的 rc.4，无需放宽。
+
 ### 真机体检 2026-12-14：0.3.0-rc.1 实机发现并修复「标题显示成会话 ID」
 
 上一轮的 0.3.0 适配只做到符号级。本机升到 0.3.0-rc.1 后实测，**暴露一个真机缺陷**：
