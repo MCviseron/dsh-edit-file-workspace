@@ -8,6 +8,7 @@
 | DSH 桌面 | 宿主包版本 | 本插件 | 结论 | 依据 |
 | --- | --- | --- | --- | --- |
 | 0.2.0-rc.2 | `@deepseek-ai/dsh-*@0.2.0-rc.2` | 0.3.0 | ✅ 实测通过 | 本机真实安装，route + 日志改写 + 缓存身份全部核对 |
+| 0.4.0-rc.1 | `@deepseek-ai/dsh-*@0.4.0-rc.1` | 0.3.0 | ⚠️ **已适配（破坏性），未上真机** | `attachSession` 新增归属检查（`WORKSPACE_SESSION_OWNED`）→ 移动改为先 detach 后 attach + 失败回滚；`indexHeader`（单数）移除，走既有 `indexHeaders` 回退 |
 | 0.3.0-rc.4 | `@deepseek-ai/dsh-*@0.3.0-rc.4` | 0.3.0 | ✅ 契约未变（与 rc.1 仅注释/版本号差异） | 见「0.3.0-rc.4」：唯一变动包 `dsh-session-projection-cache` 只改了注释文档路径，`checkpointRowsForHeader` 等符号签名一字未动 |
 | 0.3.0-rc.1 | `@deepseek-ai/dsh-*@0.3.0-rc.1` | 0.3.0 | ✅ **真机通过（2026-12-14）**：插件加载、`describe` 200、261 会话渲染；期间修掉「标题显示成会话 ID」 | 见下方「0.3.0 破坏性改动」：`cachedSnapshot`/`coldSnapshot` → `checkpointRowsForHeader`（返回 `{ver,seq,val}` 原始行）；`liveEntryFor`/`detachEntered` 已移除 |
 | 0.2.2-rc.5 | `@deepseek-ai/dsh-*@0.2.2-rc.5` | 0.3.0 | ✅ **真机实测通过**（2026-12-06，本机已升级到 rc.5） | 契约层面：11 个契约文件 + `dsh-sandbox-local` + `dsh-sandbox-policy` 与 rc.3 逐字节相同（13 文件指纹）。运行层面：`selftest` 220 条会话归一化 220、`unreadable 0`、`artifacts.locationFromSnapshot = true`；`describe` `ok=true`、220 条会话 **0 条 `undefined`**、31 个工作区 |
@@ -21,6 +22,23 @@
 > **0.2.2-rc.5 删掉了 `dsh-runtimes/dsh-primary-runtime/runtime.json`**（该目录现在只剩 `dependencies/`），
 > `scripts/check-dsh-version.mjs` 因此一度报 `installed: unknown`。现改为回退读取 `resources/app.asar` 里的
 > 根 `package.json` 版本（asar 索引 + 一次读取，不依赖任何运行时布局）。
+
+### 0.4.0-rc.1 破坏性改动（2026-12-27 核对）
+
+| 符号 | 0.3.0-rc.4 | 0.4.0-rc.1 | 处理 |
+| --- | --- | --- | --- |
+| `WorkspaceEntity.attachSession(id)` | 不检查归属 | **另一个工作区仍持有该会话时抛 `WorkspaceSessionOwnedError`（`WORKSPACE_SESSION_OWNED`）** | 移动顺序改为**先 `detachSession`（旧）再 `attachSession`（新）**，attach 失败则把会话接回旧工作区（新增 `src/ownership.ts`） |
+| `WorkspaceRegistry.indexHeader(header)` | 存在 | **移除** | 既有 `reindexHeader()` 已回退到 `indexHeaders([header])`，无需改动 |
+| `WorkspaceRegistry.indexHeaders(headers)` | 存在 | **存在** | 不变 |
+| `sessionProjectionCache.recordFor` / `checkpointRowsForHeader` / `put` | 存在 | **存在**（`cachedSnapshot`/`coldSnapshot` 仍无） | 不变 |
+| `sessionQuery.readSession(id)` | `{session, inheritedEventCount, events}` | **同形状** | 不变 |
+| `sandboxPolicy.resolve` / `sessionWorkspaceRoot` | 存在 | **存在**（`resolve` 新增 `request.parent` 模式继承，**增量**） | 不变 |
+| `sandbox-local.materializeAclGrant` / `tempCapabilities` / `removeTempDir` | 存在 | **存在** | 不变 |
+| `dsh-session` 的 `liveEntryFor` / `detachEntered` | 已移除 | **仍无** | 0.3.0 起的既有无 detach 降级不变 |
+| `SESSION_FORMAT_VERSION` | 4 | **4** | 不变 |
+
+其余变动为内部/增量：`dsh-session-persistence(-jsonl)` 新增 fork 继承计数校验（`SESSION_FORK_INHERITED_COUNT_MISMATCH`），
+`dsh-session-query` 的 `listPersisted` 支持按 id 过滤，`dsh-client-locale` 客户端 bundle 重打包（本插件只 `import type`）。
 
 ### 0.3.0-rc.1 破坏性改动（2026-12-13 核对）
 

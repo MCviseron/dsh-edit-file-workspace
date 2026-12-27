@@ -41,6 +41,30 @@
 - **`.dsh-client-store` 版本漂移**：客户端 `createSnapshotStore` 是构建期内联的，与宿主版本无关；
   已在 peer 声明里显式列出各版本区间。
 
+### 周检 2026-12-27：适配 DSH 0.4.0-rc.1（破坏性）
+
+| 项 | 结果 |
+| --- | --- |
+| 本机 | 0.3.0-rc.4 |
+| 最新 nightly | **0.4.0-rc.1** |
+| 判定 | `review-required` → **破坏性**，已适配 |
+
+**破坏性点：`attachSession` 增加了归属检查。** 0.4.0 的 `WorkspaceEntity.attachSession` 在「另一个工作区仍持有该会话」时抛
+`WorkspaceSessionOwnedError`（`WORKSPACE_SESSION_OWNED`）。本插件原先**先 attach 后 detach**，在 0.4.0 上移工作区会直接失败。
+修复：新增 `src/ownership.ts` 的 `moveSessionOwnership()`——**先 `detachSession` 旧工作区，再 `attachSession` 新工作区**；
+attach 失败时把会话重新 `attachSession` 回旧工作区（回滚失败也不掩盖原始错误）。这个顺序在 0.2.x/0.3.x 上同样成立。
+
+**顺带确认**：`WorkspaceRegistry.indexHeader`（单数）在 0.4.0 被移除，只剩 `indexHeaders(headers)`；
+本插件的 `reindexHeader()` 早已有 `indexHeaders([header])` 回退，无需改动。
+
+**其余核对结果（均为增量/内部，无需改）**：`checkpointRowsForHeader`/`recordFor`/`put` 不变（仍无 `cachedSnapshot`/`coldSnapshot`）；
+`readSession` 返回 `{session, inheritedEventCount, events}` 形状不变；`sandboxPolicy.resolve`（新增 `request.parent` 模式继承）、
+`sandbox-local.materializeAclGrant`/`tempCapabilities`/`removeTempDir` 均在；`dsh-session` 仍无 `liveEntryFor`/`detachEntered`（0.3.0 起的既有限制）；
+`SESSION_FORMAT_VERSION` 仍为 **4**。
+
+peer 范围加一段 `|| ^0.4.0-rc.1`（8 条），lockfile 同步；13 个文件指纹已登记到 0.4.0-rc.1；
+新增 `test/ownership.test.ts` 4 例（detach 先于 attach、无旧归属只 attach、attach 失败回滚、回滚失败仍报原始错）。
+
 ### 周检 2026-12-20：适配 DSH 0.3.0-rc.4（契约未变）
 
 | 项 | 结果 |

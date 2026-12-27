@@ -15,6 +15,7 @@ import {
   type StoredSessionHeader,
 } from './persistence.ts'
 import { detachLiveSession } from './live.ts'
+import { moveSessionOwnership } from './ownership.ts'
 import { warmSandboxRoot, type SandboxWarmReport } from './sandbox.ts'
 import { cachedProjectionRows, rebindProjectionCache, repairProjectionCaches, type ProjectionRebind, type RepairReport } from './projection.ts'
 
@@ -316,12 +317,13 @@ async function moveSession(ctx: Context, body: Record<string, unknown>): Promise
   if (targetWorkspace === undefined) targetWorkspace = await registry.resolveByPath(targetPath)
   if (targetWorkspace === undefined) targetWorkspace = await registry.create(targetPath, basename(targetPath))
 
-  // Attach first: a failed attach leaves the session visible under its old
-  // workspace instead of orphaning it everywhere.
-  await targetWorkspace.attachSession(sessionId)
-  if (oldWorkspace !== undefined && String(oldWorkspace.id) !== String(targetWorkspace.id)) {
-    await oldWorkspace.detachSession(sessionId)
-  }
+  // Detach first: 0.4.0's attachSession throws WorkspaceSessionOwnedError while
+  // another workspace still accounts the session. moveSessionOwnership re-attaches
+  // to the old owner if the new attach fails, so a failed move is not an orphan.
+  const previousOwner = oldWorkspace !== undefined && String(oldWorkspace.id) !== String(targetWorkspace.id)
+    ? oldWorkspace
+    : undefined
+  await moveSessionOwnership(sessionId, previousOwner, targetWorkspace)
 
   return describeState(
     ctx,
